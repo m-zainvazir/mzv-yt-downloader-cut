@@ -1,6 +1,6 @@
 # MZV YT Downloader — Project Plan
 
-Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut). Next: M1 (engine).
+Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend). Next: M2 (shared front end).
 Mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr (version 12, updated 6 Nov 2026 with every decision below). One board with **Table** and **Studio** layouts, a switch at the top, and the Blue/Violet/Teal colour dots. It's clickable: Fetch, the quality list, subtitles, trim, downloads and settings all respond. Mockup source files: `mockups/project/` in this folder (`App.dc.html` is the current board; the three older option files are kept for reference). Option 1 is dropped.
 
 Rule: all project files stay inside this folder.
@@ -167,7 +167,7 @@ Demo engine (`MZV_DEMO=1`) with fake videos for automated tests of both layouts.
 
 | Feature | Implementation |
 |---|---|
-| Links | Split, de-duplicate, classify (video, playlist, video-in-playlist, Shorts, channel, live, invalid). Playlists/channels listed fast (`extract_flat`), then each item's details load in the background (2–3 at a time, spaced to avoid YouTube rate limits; ~1–2 min for 100 videos). Channels: the chosen tab's URL (`/videos`, `/shorts`, `/streams`) with `playlist_items` 1–15, then 16–65, 66–115, … for "Load 50 more" |
+| Links | Split, de-duplicate, classify (video, playlist, video-in-playlist, Shorts, channel, live, invalid). Playlists/channels listed fast (`extract_flat`), then each item's details load in the background (3 at a time, 0.4 s apart, pausing 30 s if YouTube says "too many requests"). Measured 6 Nov 2026: a channel's first 15 + 1 video listed in 1.5 s and fully checked in 27 s (about 3 min per 100 videos); "Load 50 more" listed in 2.2 s. Channels: the chosen tab's URL (`/videos`, `/shorts`, `/streams`) with `playlist_items` 1–15, then 16–65, 66–115, … for "Load 50 more" |
 | Quality list | Standard entries always shown: 1080p 60fps, 1080p, 720p 60fps, 720p, 480p, 360p, 240p, 144p, greyed when the video doesn't have them (a 60fps video has 720p/1080p **only** at 60fps; a 30fps one only at 30). 1440p/2160p entries appear at the top only when available. "Set for all": a video without the chosen quality gets the closest one below |
 | MP3 | `bestaudio` → `FFmpegExtractAudio` mp3, CBR 320/256/192/160/128/96/64 |
 | MP4 | `bv*[height<=H][fps<=F]+ba/b`, `merge_output_format=mp4`; H.264 + AAC up to 1080p. Above 1080p only VP9/AV1 exists; optional "Convert to H.264" via `h264_nvenc` |
