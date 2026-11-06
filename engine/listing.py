@@ -125,7 +125,7 @@ def new_item(entry: dict, source: dict | None, settings: Any) -> dict:
         "channel": entry.get("channel") or "",
         "duration": entry.get("duration"),
         "upload_date": None,
-        "thumbnail": f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg",
+        "thumbnail": entry.get("thumbnail", f"https://i.ytimg.com/vi/{vid}/mqdefault.jpg"),
         "status": "unavailable" if unavailable else "listed",
         "reason": unavailable,
         "source": source,
@@ -195,6 +195,7 @@ class ListManager:
         self._own_folder = False
         self._resolving = False
         self._next_sid = 1
+        self._demo_thumbs = False  # demo videos have no YouTube thumbnails
 
     # ---- lifecycle
     def start(self) -> None:
@@ -283,7 +284,10 @@ class ListManager:
                     return
                 as_video = link.type in ("video", "short", "live") or (link.type == "mixed" and mix.get(link.raw, "video") == "video")
                 if as_video:
-                    self._add_entries(gen, [{"id": link.video_id, "is_short": link.type == "short"}], None)
+                    entry = {"id": link.video_id, "is_short": link.type == "short"}
+                    if self._demo_thumbs:
+                        entry["thumbnail"] = ""
+                    self._add_entries(gen, [entry], None)
                 elif link.type in ("playlist", "mixed"):
                     self._list_source(gen, backend, "playlist", link.playlist_url)
                 elif link.type == "channel":

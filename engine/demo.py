@@ -60,7 +60,7 @@ def _channel_video(tab: str, i: int) -> dict:
         title, dur = f"{mood} — Lo-fi Session #{n}", 150 + (i * 97) % 180
     vid = f"{TAB_PREFIX[tab]}{n:09d}"
     return {"id": vid, "title": title, "channel": CHANNEL["name"], "duration": dur, "is_short": tab == "shorts",
-            "live_status": "was_live" if tab == "streams" else None, "unavailable": None}
+            "live_status": "was_live" if tab == "streams" else None, "unavailable": None, "thumbnail": ""}
 
 
 def _generic(video_id: str) -> tuple:
@@ -83,10 +83,10 @@ class DemoBackend:
             for vid in ids[start:stop]:
                 if vid == PRIVATE_ID:
                     yield "entry", {"id": vid, "title": "[Private video]", "channel": "", "duration": None, "is_short": False,
-                                    "live_status": None, "unavailable": "This video is private, so it will be skipped."}
+                                    "live_status": None, "unavailable": "This video is private, so it will be skipped.", "thumbnail": ""}
                     continue
                 v = VIDEOS.get(vid) or _generic(vid)
-                yield "entry", {"id": vid, "title": v[0], "channel": v[1], "duration": v[2], "is_short": False, "live_status": None, "unavailable": None}
+                yield "entry", {"id": vid, "title": v[0], "channel": v[1], "duration": v[2], "is_short": False, "live_status": None, "unavailable": None, "thumbnail": ""}
             return
         tab = url.rstrip("/").rsplit("/", 1)[-1]
         tab = tab if tab in CHANNEL["totals"] else "videos"

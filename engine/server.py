@@ -23,8 +23,8 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import tools
-from .config import APP_NAME, COOKIE_NAME, WEB_DIR
+from . import dialogs, tools
+from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .events import EventBus
 from .listing import DETAIL_SPACING, DETAIL_WORKERS, ListManager, PatchError
 from .settings import SettingsStore
@@ -56,6 +56,10 @@ class OwnFolderBody(BaseModel):
     on: bool
 
 
+class PickBody(BaseModel):
+    initial: str | None = None
+
+
 def make_backend(demo: bool, settings: SettingsStore):
     if demo:
         from .demo import DemoBackend
@@ -76,6 +80,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     settings = SettingsStore()
     lists = ListManager(make_backend(demo, settings), bus, settings.get, workers=workers,
                         spacing=(0.0 if demo else DETAIL_SPACING) if spacing is None else spacing)
+    lists._demo_thumbs = demo
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
@@ -150,9 +155,24 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             ff = tools.find_ffmpeg_dir(settings.get().ffmpeg_dir)
             node = tools.find_node()
             return {"app": APP_NAME, "demo": demo, "yt_dlp": tools.ytdlp_version(), "ffmpeg": tools.ffmpeg_version(ff),
-                    "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node)}
+                    "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node), "data_dir": str(DATA_DIR)}
 
         return await asyncio.to_thread(gather)
+
+    # ---- Windows helpers for Settings
+    @app.get("/api/fonts")
+    async def fonts():
+        return {"fonts": await asyncio.to_thread(dialogs.list_windows_fonts)}
+
+    @app.post("/api/pick-folder")
+    async def pick_folder(body: PickBody):
+        path = await asyncio.to_thread(dialogs.ask_path, "folder", "Choose where downloads go", body.initial)
+        return {"path": path}
+
+    @app.post("/api/pick-file")
+    async def pick_file(body: PickBody):
+        path = await asyncio.to_thread(dialogs.ask_path, "file", "Choose your YouTube cookies.txt", body.initial)
+        return {"path": path}
 
     # ---- live updates
     @app.get("/api/events")

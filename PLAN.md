@@ -1,6 +1,6 @@
 # MZV YT Downloader — Project Plan
 
-Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend). Next: M2 (shared front end).
+Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend), **M2–M4** (shared front end, Table and Studio layouts, ported from the mockup; checked in headless Chrome with `scripts/ui_smoke.py`). Next: M5 (real downloads).
 Mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr (version 12, updated 6 Nov 2026 with every decision below). One board with **Table** and **Studio** layouts, a switch at the top, and the Blue/Violet/Teal colour dots. It's clickable: Fetch, the quality list, subtitles, trim, downloads and settings all respond. Mockup source files: `mockups/project/` in this folder (`App.dc.html` is the current board; the three older option files are kept for reference). Option 1 is dropped.
 
 Rule: all project files stay inside this folder.
