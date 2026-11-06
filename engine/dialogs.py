@@ -43,6 +43,17 @@ def ask_path(kind: str, title: str, initial: str | None = None, timeout: float =
     return os.path.normpath(path) if path else None
 
 
+def show_in_folder(path) -> None:
+    """Open Explorer with the file selected (or the folder itself)."""
+    path = os.path.normpath(str(path))
+    if os.name != "nt":
+        return
+    if os.path.isdir(path):
+        subprocess.Popen(["explorer", path])
+    else:
+        subprocess.Popen(f'explorer /select,"{path}"')
+
+
 _STYLE_WORDS = {"bold", "italic", "oblique", "light", "semilight", "semibold", "demibold", "black", "heavy", "medium",
                 "thin", "extralight", "ultralight", "extrabold", "ultrabold", "regular", "condensed", "semicondensed",
                 "narrow", "book", "roman", "normal", "display", "variable", "extra", "ultra", "semi", "demi"}

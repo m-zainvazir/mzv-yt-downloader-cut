@@ -2,7 +2,7 @@
 import { computed, nextTick, ref, watch } from '../../vendor/vue.esm-browser.prod.js';
 import { Icon } from './icon.js';
 import { QualityPanel, SubsPanel, TrimPanel } from './panels.js';
-import { PALETTES } from './shell.js';
+import { PALETTES, Thumb } from './shell.js';
 import { state, view, closePop, setSetting, toast, cancelJob } from '../store.js';
 import { api } from '../api.js';
 import { fileBase, fmtSize } from '../format.js';
@@ -60,7 +60,7 @@ export const Popover = {
 // ---------------------------------------------------------------- downloads drawer
 
 export const DownloadsDrawer = {
-  components: { Icon },
+  components: { Icon, Thumb },
   setup() {
     const busy = computed(() => state.jobs.filter((j) => j.status === 'queued' || j.status === 'active'));
     const failed = computed(() => state.jobs.filter((j) => j.status === 'failed'));
@@ -72,7 +72,7 @@ export const DownloadsDrawer = {
     const line = (j) => {
       if (j.status === 'queued') return 'Waiting for a free slot';
       if (j.status === 'failed') return j.error || 'Failed';
-      if (j.stage === 'processing') return 'Finishing up (converting / adding tags)…';
+      if (j.status === 'active' && j.stage && j.stage !== 'Downloading') return j.stage + '…';
       const parts = [`${Math.round(j.progress || 0)}%`];
       if (j.speed) parts.push(`${(j.speed / 1e6).toFixed(1)} MB/s`);
       if (j.eta) parts.push(`${Math.ceil(j.eta)} s left`);
@@ -107,7 +107,7 @@ export const DownloadsDrawer = {
       <template v-if="!isHist">
         <div v-if="!busy.length && !failed.length" class="note" style="padding:24px;text-align:center">Nothing is downloading right now.</div>
         <div v-for="j in busy.concat(failed)" :key="j.id" style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px">
-          <span class="thumb" style="width:64px;height:36px;display:block"><img :src="j.thumbnail" alt=""></span>
+          <Thumb :item="{id: j.item_id, thumbnail: j.thumbnail}" :w="64" :h="36"/>
           <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
             <div class="ellipsis" style="font-size:.929rem;font-weight:600">{{ j.title }}</div>
             <div class="note" style="font-size:.821rem">{{ j.desc }}</div>
@@ -121,7 +121,7 @@ export const DownloadsDrawer = {
       <template v-else>
         <div v-if="!hist.length" class="note" style="padding:24px;text-align:center">{{ state.history.length ? 'No downloads match.' : 'Nothing downloaded yet.' }}</div>
         <div v-for="h in hist" :key="h.id" style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px">
-          <span class="thumb" style="width:64px;height:36px;display:block"><img :src="h.thumbnail" alt=""></span>
+          <Thumb :item="{id: h.video_id, thumbnail: h.thumbnail}" :w="64" :h="36"/>
           <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
             <div class="ellipsis" style="font-size:.929rem;font-weight:600" :title="h.path">{{ h.title }}</div>
             <div class="note" style="font-size:.821rem">{{ h.desc }}</div>

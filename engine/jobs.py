@@ -1,0 +1,355 @@
+"""The download queue (PLAN §5 Job, §7 Queue, §9 save options).
+
+- Each job holds a snapshot of the video and its choices at click time, so changing the list later
+  doesn't change a running download.
+- "Downloads at once" (1-4) is read live from Settings.
+- Save options: B "folder" (default), C "ask" (folder chosen when you click), A "chrome" (files wait in
+  data/outbox until an open tab hands them to Chrome).
+- Downloads keep going when the tab closes; the engine runs on its own.
+"""
+from __future__ import annotations
+
+import copy
+import logging
+import shutil
+import threading
+import time
+import uuid
+from pathlib import Path
+from typing import Any, Callable
+
+from .config import DATA_DIR, TEMP_DIR
+from .media import Cancelled
+from .naming import sanitize
+from .pipeline import AlreadySaved, finish_media, finish_subtitles, needed_subs
+from .youtube import friendly_error
+
+log = logging.getLogger("jobs")
+
+OUTBOX = DATA_DIR / "outbox"
+MAX_WORKERS = 4
+PUBLISH_EVERY = 0.3  # seconds between progress updates to the page
+KEEP_FINISHED = 300  # finished jobs kept in memory (rows show "Saved")
+
+
+def q_label(c: dict) -> str:
+    if c["kind"] == "mp3":
+        return f"MP3 · {c['q']} kbps"
+    h = int(c["q"].split("p")[0])
+    tag = {4320: " (8K)", 2160: " (4K)", 1440: " (2K)"}.get(h, "")
+    return f"MP4 · {h}p{' 60fps' if c['q'].endswith('p60') else ''}{tag}"
+
+
+def hms(t: float) -> str:
+    t = int(round(t))
+    return f"{t // 3600:02d}:{(t % 3600) // 60:02d}:{t % 60:02d}"
+
+
+def describe(item: dict, kind: str) -> str:
+    c = item["choice"]
+    trim = c.get("trim")
+    if kind == "subtitles":
+        n = len(c["subs"]["langs"])
+        return f"{n} subtitle file{'s' if n != 1 else ''} · .{c['subs']['fmt']}" + (" · trimmed part only, re-timed" if trim else "")
+    parts = [q_label(c)]
+    if trim:
+        parts.append(f"{hms(trim['start'])}–{hms(trim['end'])}")
+    if c["kind"] == "mp4" and c["subs"]["with_video"] != "off" and c["subs"]["langs"] and item.get("tracks"):
+        parts.append("subtitles burned in" if c["subs"]["with_video"] == "burn" else "subtitles embedded")
+    if c["kind"] == "mp3" and c.get("lyrics_on") and item.get("lyrics"):
+        parts.append("lyrics (auto-generated)" if item["lyrics"]["source"] == "auto" else "lyrics")
+    if c.get("artwork"):
+        parts.append("artwork")
+    return " · ".join(parts)
+
+
+class JobManager:
+    def __init__(self, backend: Callable[[], Any], bus: Any, settings: Callable[[], Any], history: Any):
+        self._backend = backend
+        self._bus = bus
+        self._settings = settings
+        self._history = history
+        self._lock = threading.RLock()
+        self._wake = threading.Condition(self._lock)
+        self._stop = threading.Event()
+        self._jobs: dict[str, dict] = {}
+        self._order: list[str] = []
+        self._cancel: dict[str, threading.Event] = {}
+        self._deliveries: dict[str, list[dict]] = {}
+        self._threads: list[threading.Thread] = []
+        self._last_pub = 0.0
+        self._pub_timer: threading.Timer | None = None
+        self._batch_size = 0
+        self.on_batch_done: Callable[[dict], None] | None = None
+
+    # ---- lifecycle
+    def start(self) -> None:
+        shutil.rmtree(TEMP_DIR, ignore_errors=True)
+        TEMP_DIR.mkdir(parents=True, exist_ok=True)
+        self._clean_outbox()
+        for i in range(MAX_WORKERS):
+            t = threading.Thread(target=self._worker, name=f"download-{i + 1}", daemon=True)
+            t.start()
+            self._threads.append(t)
+
+    def stop(self) -> None:
+        self._stop.set()
+        with self._lock:
+            for ev in self._cancel.values():
+                ev.set()
+            self._wake.notify_all()
+
+    def _clean_outbox(self) -> None:
+        if not OUTBOX.is_dir():
+            return
+        cutoff = time.time() - 24 * 3600
+        for d in OUTBOX.iterdir():
+            try:
+                if d.stat().st_mtime < cutoff:
+                    shutil.rmtree(d, ignore_errors=True)
+            except OSError:
+                pass
+
+    # ---- reading
+    @staticmethod
+    def public(job: dict) -> dict:
+        return {k: job[k] for k in ("id", "item_id", "kind", "title", "thumbnail", "desc", "status", "stage", "progress",
+                                    "speed", "eta", "error", "files", "dest_dir", "created", "finished")}
+
+    def list_public(self) -> list[dict]:
+        with self._lock:
+            return [self.public(self._jobs[i]) for i in self._order]
+
+    def busy(self) -> bool:
+        with self._lock:
+            return any(j["status"] in ("queued", "active") for j in self._jobs.values())
+
+    def pending_deliveries(self) -> list[dict]:
+        with self._lock:
+            return [{"job_id": jid, "files": files} for jid, files in self._deliveries.items()]
+
+    # ---- publishing (throttled)
+    def _publish(self, force: bool = False) -> None:
+        with self._lock:
+            now = time.monotonic()
+            if not force and now - self._last_pub < PUBLISH_EVERY:
+                if not self._pub_timer:
+                    self._pub_timer = threading.Timer(PUBLISH_EVERY, lambda: self._publish(True))
+                    self._pub_timer.daemon = True
+                    self._pub_timer.start()
+                return
+            if self._pub_timer:
+                self._pub_timer.cancel()
+                self._pub_timer = None
+            self._last_pub = now
+            self._bus.publish("jobs", {"jobs": [self.public(self._jobs[i]) for i in self._order]})
+
+    # ---- adding
+    def add(self, items: list[dict], *, kind: str = "media", dest_dir: Path, own_folder: bool = False) -> list[dict]:
+        settings = self._settings()
+        created = []
+        with self._lock:
+            for it in items:
+                snap = copy.deepcopy(it)
+                folder = Path(dest_dir)
+                src = snap.get("source") or {}
+                if own_folder and src.get("folder") and settings.save != "chrome":
+                    folder = folder / sanitize(src["folder"])
+                job_id = uuid.uuid4().hex[:12]
+                if settings.save == "chrome":
+                    folder = OUTBOX / job_id
+                job = {
+                    "id": job_id, "item_id": snap["id"], "kind": kind, "item": snap,
+                    "title": snap.get("title") or snap["id"], "thumbnail": snap.get("thumbnail") or "",
+                    "desc": describe(snap, kind), "status": "queued", "stage": "", "progress": 0.0, "speed": None,
+                    "eta": None, "error": None, "files": [], "dest_dir": str(folder), "via_chrome": settings.save == "chrome",
+                    "if_exists": settings.if_exists, "created": time.time(), "finished": None, "tmp": None,
+                }
+                self._jobs[job_id] = job
+                self._order.insert(0, job_id)
+                self._cancel[job_id] = threading.Event()
+                created.append(job)
+            self._batch_size += len(created)
+            self._prune()
+            self._wake.notify_all()
+        self._publish(True)
+        return created
+
+    def _prune(self) -> None:
+        finished = [i for i in self._order if self._jobs[i]["status"] in ("done", "skipped", "cancelled")]
+        for jid in finished[KEEP_FINISHED:]:
+            self._order.remove(jid)
+            self._jobs.pop(jid, None)
+            self._cancel.pop(jid, None)
+
+    # ---- control
+    def cancel(self, job_id: str) -> bool:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if not job or job["status"] not in ("queued", "active"):
+                return False
+            self._cancel[job_id].set()
+            if job["status"] == "queued":
+                job["status"], job["finished"] = "cancelled", time.time()
+                self._order.remove(job_id)
+                self._jobs.pop(job_id)
+        self._publish(True)
+        self._check_batch_done()
+        return True
+
+    def dismiss(self, job_id: str) -> None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if job and job["status"] not in ("queued", "active"):
+                self._order.remove(job_id)
+                self._jobs.pop(job_id)
+        self._publish(True)
+
+    def claim_delivery(self, job_id: str) -> list[dict] | None:
+        with self._lock:
+            return self._deliveries.pop(job_id, None)
+
+    def delivery_file(self, job_id: str, index: int) -> Path | None:
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if not job or not job.get("via_chrome") or index >= len(job["files"]):
+                return None
+            return Path(job["files"][index])
+
+    # ---- workers
+    def _take(self) -> dict | None:
+        with self._lock:
+            while not self._stop.is_set():
+                limit = max(1, min(MAX_WORKERS, int(self._settings().parallel)))
+                active = sum(1 for j in self._jobs.values() if j["status"] == "active")
+                if active < limit:
+                    for jid in reversed(self._order):  # oldest first
+                        job = self._jobs[jid]
+                        if job["status"] == "queued":
+                            job["status"], job["stage"] = "active", "Starting"
+                            return job
+                self._wake.wait(1.0)
+        return None
+
+    def _worker(self) -> None:
+        while not self._stop.is_set():
+            job = self._take()
+            if not job:
+                return
+            self._publish(True)
+            self._run(job)
+            with self._lock:
+                self._wake.notify_all()
+            self._publish(True)
+            self._check_batch_done()
+
+    def _run(self, job: dict) -> None:
+        cancel = self._cancel[job["id"]]
+        settings = self._settings()
+        tmp = TEMP_DIR / job["id"]
+        tmp.mkdir(parents=True, exist_ok=True)
+        job["tmp"] = str(tmp)
+        backend = self._backend()
+
+        def stage(text: str) -> None:
+            job["stage"] = text
+            self._publish()
+
+        progress = _Progress(job, self._publish)
+        try:
+            if job["kind"] == "subtitles":
+                stage("Getting subtitles")
+                fetched = backend.fetch_subs(job["item"], needed_subs(job["item"], download_now=True), tmp, cancel)
+                files = finish_subtitles(job, fetched, settings)
+            else:
+                stage("Downloading")
+                fetched = backend.fetch_media(job["item"], needed_subs(job["item"]), tmp, progress, cancel)
+                if cancel.is_set():
+                    raise Cancelled()
+                job["progress"] = 100.0
+                files = finish_media(job, fetched, settings, cancel, stage)
+            job.update(status="done", stage="", progress=100.0, files=[str(f) for f in files], finished=time.time())
+            self._record(job)
+            if job["via_chrome"]:
+                with self._lock:
+                    self._deliveries[job["id"]] = [{"url": f"/api/files/{job['id']}/{i}", "name": Path(f).name}
+                                                   for i, f in enumerate(job["files"])]
+                self._bus.publish("deliver", {"job_id": job["id"], "files": self._deliveries[job["id"]]})
+        except AlreadySaved:
+            job.update(status="skipped", stage="", error="Already saved (Settings: if a file exists, Skip).", finished=time.time())
+        except Exception as exc:  # noqa: BLE001 — every failure becomes a readable message on the job
+            if cancel.is_set() or isinstance(exc, Cancelled) or type(exc).__name__ in ("DownloadCancelled",):
+                with self._lock:
+                    if job["id"] in self._jobs:
+                        self._order.remove(job["id"])
+                        self._jobs.pop(job["id"])
+            else:
+                log.exception("Job %s failed", job["id"])
+                from_ytdlp = type(exc).__module__.startswith("yt_dlp")
+                job.update(status="failed", stage="", error=friendly_error(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
+                           finished=time.time())
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+            job["speed"], job["eta"] = None, None
+
+    def _record(self, job: dict) -> None:
+        if not self._history:
+            return
+        files = job["files"]
+        try:
+            self._history.add({
+                "id": job["id"], "video_id": job["item_id"], "title": job["title"], "channel": job["item"].get("channel", ""),
+                "kind": job["kind"], "desc": job["desc"], "path": files[0] if files else "", "files": files,
+                "thumbnail": job["thumbnail"], "finished": job["finished"], "snapshot": job["item"],
+            })
+            self._bus.publish("history", {"items": self._history.list()})
+        except Exception:
+            log.exception("Couldn't save history")
+
+    def _check_batch_done(self) -> None:
+        with self._lock:
+            if self._batch_size == 0 or any(j["status"] in ("queued", "active") for j in self._jobs.values()):
+                return
+            size, self._batch_size = self._batch_size, 0
+            recent = [j for j in self._jobs.values() if j.get("finished") and j["finished"] > time.time() - 24 * 3600]
+            failed = sum(1 for j in recent if j["status"] == "failed")
+        summary = {"count": size, "failed": failed}
+        self._bus.publish("batch_done", summary)
+        if self.on_batch_done:
+            try:
+                self.on_batch_done(summary)
+            except Exception:
+                log.exception("Batch-done hook failed")
+
+
+class _Progress:
+    """Turns yt-dlp's per-stream progress into one percentage for the job."""
+
+    def __init__(self, job: dict, publish: Callable[[], None]):
+        self.job = job
+        self.publish = publish
+        self.planned: dict[str, float] = {}
+        self.got: dict[str, float] = {}
+
+    def __call__(self, **kw: Any) -> None:
+        job = self.job
+        if "planned" in kw:
+            self.planned = {k: float(v) for k, v in kw["planned"].items() if v}
+        if "stage" in kw:
+            job["stage"] = kw["stage"]
+        fid = kw.get("fid")
+        if fid and kw.get("downloaded") is not None:
+            self.got[fid] = float(kw["downloaded"])
+            if fid not in self.planned and kw.get("total"):
+                self.planned[fid] = float(kw["total"])
+        if fid and kw.get("finished"):
+            self.got[fid] = self.planned.get(fid, self.got.get(fid, 0.0))
+        total = sum(self.planned.values())
+        if total:
+            done = sum(min(self.got.get(k, 0.0), v) for k, v in self.planned.items())
+            job["progress"] = max(job["progress"], min(99.0, done * 100.0 / total))
+        if kw.get("speed") is not None:
+            job["speed"] = kw["speed"]
+        if kw.get("eta") is not None:
+            job["eta"] = kw["eta"]
+        self.publish()

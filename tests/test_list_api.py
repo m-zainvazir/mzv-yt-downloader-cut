@@ -149,8 +149,10 @@ def test_own_folder_follows_settings_default(client):
 
 
 def test_settings_roundtrip_and_validation(client):
-    s = client.get("/api/settings").json()
-    assert s["save"] == "folder" and s["folder"] == r"D:\Downloads\YouTube" and s["lyrics_as"] == "lrc"
+    from engine.settings import Settings
+    d = Settings()  # factory defaults (other tests change the saved settings)
+    assert d.save == "folder" and d.folder == r"D:\Downloads\YouTube" and d.lyrics_as == "lrc" and d.parallel == 2
+    assert d.new_playlist_folder is False and d.on_open == "last" and d.palette == "violet" and d.font == "Inter"
     assert client.put("/api/settings", json={"palette": "teal", "text_size": "large"}).json()["palette"] == "teal"
     assert client.put("/api/settings", json={"parallel": 9}).status_code == 400
     assert client.put("/api/settings", json={"nonsense": 1}).status_code == 400

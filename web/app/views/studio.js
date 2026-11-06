@@ -23,8 +23,8 @@ export const StudioView = {
       return {
         it, m, j,
         badge: it.choice.kind === 'mp3' ? `MP3 ${it.choice.q}` : `MP4 ${it.choice.q}`,
-        statusText: j.st === 'active' ? (j.job.stage === 'processing' ? 'Finishing' : j.pct + '%') : (j.st === 'queued' ? 'Queued' : (j.st === 'done' ? 'Saved' : (isChecking(it) ? 'Checking…' : ''))),
-        statusColor: j.st === 'done' ? 'var(--success)' : (j.st === 'idle' ? 'var(--muted)' : 'var(--accent-text)'),
+        statusText: j.st === 'active' ? j.label : ({ queued: 'Queued', done: j.skipped ? 'Exists' : 'Saved', failed: 'Failed' }[j.st] || (isChecking(it) ? 'Checking…' : '')),
+        statusColor: j.st === 'done' ? 'var(--success)' : (j.st === 'failed' ? 'var(--danger)' : (j.st === 'idle' ? 'var(--muted)' : 'var(--accent-text)')),
       };
     }));
     const listMeta = computed(() => {
@@ -54,7 +54,9 @@ export const StudioView = {
         qNow: choiceLabel(it.choice) + (size ? ' · ≈ ' + fmtSize(size) : ''),
         summary: parts.join(' · '),
         sizeText: (size ? '≈ ' + fmtSize(size) + ' · ' : '') + fileBase(it) + '.' + it.choice.kind,
-        busyLine: j.st === 'queued' ? 'Waiting for a free slot' : (j.job && j.st === 'active' ? (j.job.stage === 'processing' ? 'Finishing up…' : `${j.pct}% · ${((j.job.speed || 0) / 1e6).toFixed(1)} MB/s` + (j.job.eta ? ` · ${Math.ceil(j.job.eta)} s left` : '')) : ''),
+        busyLine: j.st === 'queued' ? 'Waiting for a free slot' : (j.job && j.st === 'active'
+          ? (j.job.stage && j.job.stage !== 'Downloading' ? j.job.stage + '…' : `${j.pct}% · ${((j.job.speed || 0) / 1e6).toFixed(1)} MB/s` + (j.job.eta ? ` · ${Math.ceil(j.job.eta)} s left` : ''))
+          : ''),
         artNote: it.choice.artwork ? (it.choice.kind === 'mp3' ? 'Thumbnail cropped to a square as cover art, plus title, channel and date tags.' : 'Thumbnail (16:9) as cover art, plus title, channel and date tags.') : 'No cover art or tags.',
       };
     });
@@ -161,12 +163,16 @@ export const StudioView = {
         <div v-else-if="single.j.st==='queued' || single.j.st==='active'" style="display:flex;align-items:center;gap:10px;min-width:260px">
           <div style="flex:1;display:flex;flex-direction:column;gap:4px">
             <span class="note mono" style="color:var(--text)">{{ single.busyLine }}</span>
-            <div class="progress" role="progressbar" :aria-valuenow="single.j.pct" aria-valuemin="0" aria-valuemax="100" aria-label="Download progress"><div :style="{width: single.j.pct + '%'}"></div></div>
+            <div class="progress" :class="{busy: single.j.indeterminate}" role="progressbar" :aria-valuenow="single.j.pct" aria-valuemin="0" aria-valuemax="100" aria-label="Download progress"><div :style="{width: (single.j.indeterminate ? 100 : single.j.pct) + '%'}"></div></div>
           </div>
           <button class="btn" @click="cancel(single.j.job)">Cancel</button>
         </div>
+        <div v-else-if="single.j.st==='failed'" style="display:flex;align-items:center;gap:10px;max-width:420px">
+          <span style="color:var(--danger);font-size:.929rem">{{ single.j.job.error || 'The download failed.' }}</span>
+          <button class="btn" @click="download([single.it.id])">Try again</button>
+        </div>
         <div v-else style="display:flex;align-items:center;gap:10px">
-          <span style="display:inline-flex;align-items:center;gap:6px;color:var(--success);font-weight:600"><Icon name="check" sw="2.6"/>Saved</span>
+          <span style="display:inline-flex;align-items:center;gap:6px;color:var(--success);font-weight:600" :title="(single.j.job.files || [])[0]"><Icon name="check" sw="2.6"/>{{ single.j.skipped ? 'Already saved' : 'Saved' }}</span>
           <button class="btn" @click="download([single.it.id])">Download again</button>
         </div>
       </div>

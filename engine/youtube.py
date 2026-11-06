@@ -7,6 +7,7 @@ from __future__ import annotations
 import itertools
 import logging
 import re
+from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from . import tools
@@ -282,6 +283,101 @@ class YouTubeBackend:
                     out["lyrics"] = {"source": "auto", "lang": track["lang"]} if caption_has_words(text) else None
                     out["music_only"] = out["lyrics"] is None and text is not None
             return out
+
+    # ---- downloading (M5)
+    def fetch_media(self, item: dict, subs_needed: dict, tmp: Path, progress: Callable[..., None], cancel) -> dict:
+        """Download one video's media (+ thumbnail and needed subtitles) into tmp. Trims via yt-dlp's ranges."""
+        from yt_dlp import YoutubeDL
+        from yt_dlp.utils import DownloadCancelled, download_range_func
+
+        from . import formats, media
+
+        c = item["choice"]
+
+        def hook(d: dict) -> None:
+            if cancel.is_set():
+                raise DownloadCancelled()
+            fid = (d.get("info_dict") or {}).get("format_id")
+            if d.get("status") == "downloading":
+                progress(fid=fid, downloaded=d.get("downloaded_bytes") or 0,
+                         total=d.get("total_bytes") or d.get("total_bytes_estimate"), speed=d.get("speed"), eta=d.get("eta"))
+            elif d.get("status") == "finished":
+                progress(fid=fid, finished=True)
+
+        def pp_hook(d: dict) -> None:
+            if cancel.is_set():
+                raise DownloadCancelled()
+            if d.get("status") == "started":
+                name = d.get("postprocessor") or ""
+                progress(stage={"ExtractAudio": "Converting to MP3", "Merger": "Joining video and audio"}.get(
+                    name.replace("FFmpeg", ""), "Processing"))
+
+        keys = {key: (lang, auto) for lang, (key, auto) in subs_needed.items()}
+        opts = self._opts(skip_download=False, noplaylist=True, overwrites=True, concurrent_fragment_downloads=4,
+                          outtmpl={"default": "media.%(ext)s"}, paths={"home": str(tmp), "temp": str(tmp)},
+                          progress_hooks=[hook], postprocessor_hooks=[pp_hook], writethumbnail=bool(c.get("artwork")))
+        if keys:
+            opts.update(writesubtitles=True, writeautomaticsub=True, subtitlesformat="vtt/srt/best",
+                        subtitleslangs=[re.escape(k) for k in keys])
+        if c["kind"] == "mp3":
+            opts["postprocessors"] = [{"key": "FFmpegExtractAudio", "preferredcodec": "mp3", "preferredquality": c["q"]}]
+        else:
+            opts["merge_output_format"] = "mp4"
+        trim = c.get("trim")
+        reencoded = False
+        if trim:
+            opts["download_ranges"] = download_range_func(None, [(float(trim["start"]), float(trim["end"]))])
+            if c["kind"] == "mp4" and trim.get("mode", "precise") == "precise":
+                opts["force_keyframes_at_cuts"] = True
+                opts["external_downloader_args"] = {"ffmpeg_o": media.precise_cut_args(media.ffmpeg_exe(self._settings().ffmpeg_dir))}
+                reencoded = True
+
+        with YoutubeDL(opts) as ydl:
+            raw = ydl.extract_info(item["url"], download=False, process=False)
+            fmt, picked = formats.choose(raw.get("formats") or [], c["kind"], c["q"])
+            ydl.params["format"] = fmt
+            ydl.format_selector = ydl.build_format_selector(fmt)
+            planned = {f["format_id"]: (f.get("filesize") or f.get("filesize_approx")) for f in (picked["video"], picked["audio"]) if f}
+            progress(planned=planned, stage="Cutting" if trim else "Downloading")
+            info = ydl.process_ie_result(raw, download=True)
+
+        reqs = info.get("requested_downloads") or []
+        media_path = Path(reqs[0]["filepath"]) if reqs and reqs[0].get("filepath") else None
+        if not media_path or not media_path.exists():
+            media_path = next((p for p in tmp.glob("media.*") if p.suffix.lower() in (".mp3", ".mp4", ".m4a", ".webm", ".mkv")), None)
+        if not media_path:
+            raise RuntimeError("The download finished but no file was found.")
+        thumb = next((p for ext in ("jpg", "jpeg", "webp", "png") for p in tmp.glob(f"media.{ext}")), None)
+        subs = {}
+        for key, (lang, auto) in keys.items():
+            for ext in ("vtt", "srt"):
+                p = tmp / f"media.{key}.{ext}"
+                if p.exists():
+                    subs[lang] = {"path": p, "auto": auto}
+                    break
+        h264 = reencoded or str((picked.get("video") or {}).get("vcodec", "")).startswith("avc1")
+        return {"media": media_path, "thumb": thumb, "subs": subs, "h264": h264, "key": picked.get("key")}
+
+    def fetch_subs(self, item: dict, subs_needed: dict, tmp: Path, cancel) -> dict:
+        """Just the subtitle files ("Download now")."""
+        from yt_dlp import YoutubeDL
+
+        keys = {key: (lang, auto) for lang, (key, auto) in subs_needed.items()}
+        if not keys:
+            return {}
+        opts = self._opts(skip_download=True, noplaylist=True, writesubtitles=True, writeautomaticsub=True,
+                          subtitlesformat="vtt/srt/best", subtitleslangs=[re.escape(k) for k in keys],
+                          outtmpl={"default": "media.%(ext)s"}, paths={"home": str(tmp), "temp": str(tmp)})
+        with YoutubeDL(opts) as ydl:
+            ydl.extract_info(item["url"], download=True)
+        out = {}
+        for key, (lang, auto) in keys.items():
+            for ext in ("vtt", "srt"):
+                p = tmp / f"media.{key}.{ext}"
+                if p.exists():
+                    out[lang] = {"path": p, "auto": auto}
+                    break
+        return out
 
     @staticmethod
     def _caption_text(ydl, info: dict, key: str | None) -> str | None:

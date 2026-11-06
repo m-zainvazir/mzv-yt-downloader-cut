@@ -26,6 +26,8 @@ from pydantic import BaseModel, Field, ValidationError
 from . import dialogs, tools
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .events import EventBus
+from .history import History
+from .jobs import OUTBOX, JobManager
 from .listing import DETAIL_SPACING, DETAIL_WORKERS, ListManager, PatchError
 from .settings import SettingsStore
 
@@ -60,6 +62,14 @@ class PickBody(BaseModel):
     initial: str | None = None
 
 
+class JobsBody(BaseModel):
+    ids: list[str] = Field(max_length=5000)
+
+
+class PathBody(BaseModel):
+    path: str = Field(max_length=2000)
+
+
 def make_backend(demo: bool, settings: SettingsStore):
     if demo:
         from .demo import DemoBackend
@@ -78,21 +88,28 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         demo = os.environ.get("MZV_DEMO") == "1"
     bus = EventBus()
     settings = SettingsStore()
+    tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
     lists = ListManager(make_backend(demo, settings), bus, settings.get, workers=workers,
                         spacing=(0.0 if demo else DETAIL_SPACING) if spacing is None else spacing)
     lists._demo_thumbs = demo
+    history = History()
+    jobs = JobManager(lists._backend, bus, settings.get, history)
 
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
         bus.attach(asyncio.get_running_loop())
         lists.start()
+        jobs.start()
         try:
             yield
         finally:
+            jobs.stop()
             lists.stop()
+            history.close()
 
     app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.bus, app.state.settings, app.state.lists, app.state.demo = bus, settings, lists, demo
+    app.state.jobs, app.state.history = jobs, history
     hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
     origins = {f"http://{h}" for h in hosts}
     launch_codes: dict[str, float] = {}
@@ -178,7 +195,9 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     @app.get("/api/events")
     async def events(request: Request):
         def first():
-            return [("hello", {"list": lists.snapshot(), "settings": settings.get().model_dump(), "demo": demo})]
+            return [("hello", {"list": lists.snapshot(), "settings": settings.get().model_dump(), "demo": demo,
+                               "jobs": jobs.list_public(), "history": history.list(),
+                               "deliveries": jobs.pending_deliveries()})]
 
         return StreamingResponse(bus.stream(first, request.is_disconnected), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
@@ -212,6 +231,106 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     async def recheck(video_id: str):
         lists.recheck(video_id)
         return {"ok": True}
+
+    # ---- downloads
+    async def destination(title: str) -> Path | None:
+        s = settings.get()
+        if s.save == "ask":
+            chosen = await asyncio.to_thread(dialogs.ask_path, "folder", title, s.folder)
+            return Path(chosen) if chosen else None
+        if s.save == "chrome":
+            return OUTBOX
+        return Path(s.folder)
+
+    def where_text(dest: Path, n: int, own: bool) -> str:
+        s = settings.get()
+        if s.save == "chrome":
+            return "Each file goes to Chrome as it finishes. Keep this tab open."
+        return f"Saving to {dest}" + (", each playlist or channel in its own folder." if own else ".")
+
+    async def queue(items: list[dict], kind: str, own_folder: bool) -> dict:
+        dest = await destination("Where should these downloads go?")
+        if dest is None:
+            return {"jobs": [], "message": "Cancelled: no folder was chosen."}
+        created = jobs.add(items, kind=kind, dest_dir=dest, own_folder=own_folder)
+        n = len(created)
+        lead = ("Added to downloads. " if n == 1 else f"{n} videos added to downloads. ") if kind == "media" else \
+            ("Saving subtitle files. " if n > 1 else "Saving the subtitle file. ")
+        return {"jobs": [jobs.public(j) for j in created], "message": lead + where_text(dest, n, own_folder)}
+
+    @app.get("/api/jobs")
+    async def list_jobs():
+        return {"jobs": jobs.list_public()}
+
+    @app.post("/api/jobs")
+    async def add_jobs(body: JobsBody):
+        items = [it for it in (lists.item(i) for i in body.ids) if it and it["status"] != "unavailable"]
+        if not items:
+            raise PatchError("Nothing to download.")
+        return await queue(items, "media", lists.meta()["own_folder"])
+
+    @app.post("/api/jobs/subtitles")
+    async def add_subtitle_jobs(body: JobsBody):
+        items = [it for it in (lists.item(i) for i in body.ids) if it and it["status"] != "unavailable"]
+        items = [it for it in items if it.get("tracks") and it["choice"]["subs"]["langs"]]
+        if not items:
+            raise PatchError("Tick at least one subtitle language first.")
+        return await queue(items, "subtitles", lists.meta()["own_folder"])
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    async def cancel_job(job_id: str):
+        return {"ok": jobs.cancel(job_id)}
+
+    @app.delete("/api/jobs/{job_id}")
+    async def dismiss_job(job_id: str):
+        jobs.dismiss(job_id)
+        return {"ok": True}
+
+    @app.post("/api/deliveries/{job_id}/claim")
+    async def claim(job_id: str):
+        files = jobs.claim_delivery(job_id)
+        if files is None:
+            return JSONResponse({"error": "Already handed to Chrome."}, status_code=409)
+        return {"files": files}
+
+    @app.get("/api/files/{job_id}/{index}")
+    async def deliver_file(job_id: str, index: int):
+        path = jobs.delivery_file(job_id, index)
+        if not path or not path.is_file():
+            return JSONResponse({"error": "That file is no longer available."}, status_code=404)
+        return FileResponse(path, filename=path.name, content_disposition_type="attachment")
+
+    @app.post("/api/open-folder")
+    async def open_folder(body: PathBody):
+        p = Path(body.path)
+        if not p.exists():
+            raise PatchError("That file isn’t there any more (moved or deleted).")
+        await asyncio.to_thread(dialogs.show_in_folder, p)
+        return {"ok": True}
+
+    # ---- history
+    @app.get("/api/history")
+    async def get_history():
+        return {"items": history.list()}
+
+    @app.delete("/api/history")
+    async def clear_history():
+        history.clear()
+        bus.publish("history", {"items": []})
+        return {"ok": True}
+
+    @app.delete("/api/history/{rec_id}")
+    async def remove_history(rec_id: str):
+        history.remove(rec_id)
+        bus.publish("history", {"items": history.list()})
+        return {"ok": True}
+
+    @app.post("/api/history/{rec_id}/again")
+    async def again(rec_id: str):
+        snap = history.snapshot(rec_id)
+        if not snap:
+            raise PatchError("That download isn’t in the history any more.")
+        return await queue([snap], "media", False)
 
     # ---- settings
     @app.get("/api/settings")

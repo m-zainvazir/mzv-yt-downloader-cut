@@ -132,15 +132,19 @@ export const TableView = {
             <div v-else-if="r.j.st==='queued'" style="width:116px;height:36px;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:0 4px 0 12px;border-radius:9px;background:var(--surface2);font-size:.857rem;color:var(--muted)">
               <span>Queued</span><button class="chip-x" @click="cancel(r.j.job)" :aria-label="'Cancel ' + r.it.title"><Icon name="x" :size="12" sw="2.6"/></button>
             </div>
-            <div v-else-if="r.j.st==='active'" style="width:116px;display:flex;flex-direction:column;gap:4px">
+            <div v-else-if="r.j.st==='active'" style="width:116px;display:flex;flex-direction:column;gap:4px" :title="r.j.job.stage">
               <div style="display:flex;align-items:center;justify-content:space-between;font-size:.821rem">
-                <span class="mono" style="font-weight:600">{{ r.j.job.stage === 'processing' ? 'Finishing…' : r.j.pct + '%' }}</span>
+                <span class="mono" style="font-weight:600">{{ r.j.label }}</span>
                 <button class="chip-x" style="width:22px;height:22px" @click="cancel(r.j.job)" :aria-label="'Cancel ' + r.it.title"><Icon name="x" :size="11" sw="2.8"/></button>
               </div>
-              <div class="progress" role="progressbar" :aria-valuenow="r.j.pct" aria-valuemin="0" aria-valuemax="100" :aria-label="'Downloading ' + r.it.title"><div :style="{width: r.j.pct + '%'}"></div></div>
+              <div class="progress" :class="{busy: r.j.indeterminate}" role="progressbar" :aria-valuenow="r.j.pct" aria-valuemin="0" aria-valuemax="100" :aria-label="'Downloading ' + r.it.title"><div :style="{width: (r.j.indeterminate ? 100 : r.j.pct) + '%'}"></div></div>
             </div>
-            <div v-else style="width:116px;display:flex;gap:6px">
-              <span class="tag ok" style="flex:1;height:36px;justify-content:center;border-radius:9px"><Icon name="check" :size="13" sw="2.6"/>Saved</span>
+            <div v-else-if="r.j.st==='failed'" style="width:116px;display:flex;gap:6px" :title="r.j.job.error">
+              <span class="tag" style="flex:1;height:36px;justify-content:center;border-radius:9px;color:var(--danger);background:var(--warn-soft)">Failed</span>
+              <button class="icon-btn" @click="download([r.it.id])" :aria-label="'Try ' + r.it.title + ' again'"><Icon name="retry" :size="15"/></button>
+            </div>
+            <div v-else style="width:116px;display:flex;gap:6px" :title="r.j.skipped ? r.j.job.error : (r.j.job.files || [])[0]">
+              <span class="tag ok" style="flex:1;height:36px;justify-content:center;border-radius:9px"><Icon name="check" :size="13" sw="2.6"/>{{ r.j.skipped ? 'Exists' : 'Saved' }}</span>
               <button class="icon-btn" @click="download([r.it.id])" :aria-label="'Download ' + r.it.title + ' again'"><Icon name="again" :size="15"/></button>
             </div>
           </div>

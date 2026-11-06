@@ -1,7 +1,7 @@
-# Runtime
+﻿# Runtime
 fastapi>=0.162
 uvicorn>=0.54
-yt-dlp[default]>=2026.10.26   # includes yt-dlp-ejs (YouTube JS solver, runs on Node)
+yt-dlp[default,curl-cffi]>=2026.10.26  # + yt-dlp-ejs (YouTube JS solver on Node), curl_cffi (impersonation)
 pysubs2>=1.9                  # cut / re-time subtitles
 mutagen>=1.48                 # MP3 tags: lyrics (USLT/SYLT)
 
@@ -9,3 +9,4 @@ mutagen>=1.48                 # MP3 tags: lyrics (USLT/SYLT)
 pillow>=13.0                  # builds assets/mzv.ico (scripts/make_icon.py)
 pytest>=9.2
 httpx>=0.28                   # FastAPI TestClient
+playwright>=1.64              # UI tests, driving the PC's own Chrome (no browser download)

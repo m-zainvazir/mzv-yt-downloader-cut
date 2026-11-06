@@ -1,6 +1,17 @@
 # MZV YT Downloader — Project Plan
 
-Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend), **M2–M4** (shared front end, Table and Studio layouts, ported from the mockup; checked in headless Chrome with `scripts/ui_smoke.py`). Next: M5 (real downloads).
+Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend), **M2–M4** (shared front end, Table and Studio layouts, ported from the mockup; checked in headless Chrome with `scripts/ui_smoke.py`), **M5** (real downloads: queue, formats, MP3 CBR, cuts, subtitles embed/burn, lyrics, artwork, naming, save options A/B/C, Own folder, history). Next: M6 (trim: real storyboard frames).
+
+Measured with real YouTube (6 Nov 2026, this PC's connection ≈ 2 MB/s from YouTube):
+- MP3 of a 3.5-min song: 13 s; a 37 s MP3 clip: 10 s.
+- 37 s clip of a 1080p video: Fast 37 s, Precise 30 s (only the clip is fetched; the whole 84 MB video takes 40 s, so fetching only the clip wins, more so for long videos).
+- Precise cuts, burn-in and "Convert to H.264" use NVENC at CQ 23 (a 37 s 1080p clip = 28 MB; CQ 19 was 44 MB with no visible gain).
+- "Me at the zoo" cut 3–12 s → exactly 9.0 s, English + German tracks embedded, cover + tags; Rick Astley MP3 cut 0:43–1:20 → 37.0 s, square 720×720 cover, lyrics re-timed to the clip in the .lrc and inside the MP3.
+
+Implementation notes from M5:
+- yt-dlp's optional `curl_cffi` add-on is installed (YouTube asks for browser impersonation on some requests).
+- The engine puts FFmpeg's folder on its own PATH at start-up (yt-dlp's cut downloads look for FFmpeg on PATH only).
+- "Downloaded before" shows only for videos downloaded in an earlier session; this session's show "Saved" on the row.
 Mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr (version 12, updated 6 Nov 2026 with every decision below). One board with **Table** and **Studio** layouts, a switch at the top, and the Blue/Violet/Teal colour dots. It's clickable: Fetch, the quality list, subtitles, trim, downloads and settings all respond. Mockup source files: `mockups/project/` in this folder (`App.dc.html` is the current board; the three older option files are kept for reference). Option 1 is dropped.
 
 Rule: all project files stay inside this folder.

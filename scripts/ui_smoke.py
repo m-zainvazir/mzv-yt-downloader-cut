@@ -44,8 +44,9 @@ def free_port() -> int:
 def main() -> int:
     ensure_dirs()
     port = free_port()
-    server = uvicorn.Server(uvicorn.Config(create_app(SECRET, port, demo=True), host="127.0.0.1", port=port,
-                                           log_level="warning", lifespan="on"))
+    app = create_app(SECRET, port, demo=True)
+    app.state.settings.update({"folder": str(RUN / "downloads"), "save": "folder"})  # never the real Downloads folder
+    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, log_level="warning", lifespan="on"))
     threading.Thread(target=server.run, daemon=True).start()
     while not server.started:
         time.sleep(0.05)
@@ -90,6 +91,24 @@ def main() -> int:
         page.click(".pop button:has-text('Apply')")
         page.wait_for_timeout(300)
         shot("5-table-after-edits")
+
+        # real (demo) downloads: one row, then two ticked rows together
+        page.click(".tgrid.row >> nth=2 >> button:has-text('Download')")
+        page.click(".tgrid.row >> nth=4 >> input[type=checkbox]")
+        page.click(".tgrid.row >> nth=5 >> input[type=checkbox]")
+        page.click("button:has-text('Download 2')")
+        page.wait_for_timeout(700)
+        shot("5b-downloading")
+        page.wait_for_function("document.querySelectorAll('.tgrid.row .tag.ok').length >= 3", timeout=30000)
+        shot("5c-saved")
+        page.click("button:has-text('Downloads ·')")
+        page.wait_for_selector("aside[aria-label='Downloads']")
+        page.click("aside .seg:has-text('History')")
+        page.wait_for_timeout(200)
+        shot("5d-history")
+        page.keyboard.press("Escape")
+        saved = sorted(p.name for p in (RUN / "downloads").glob("*"))
+        print("files saved:", saved)
 
         page.click("button.seg.big:has-text('Studio')")
         page.wait_for_selector(".lrow")

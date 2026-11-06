@@ -53,6 +53,20 @@ def find_ffmpeg_dir(override: str | None = None) -> Path | None:
     return None
 
 
+def ensure_ffmpeg_on_path(override: str | None = None) -> Path | None:
+    """Put FFmpeg's folder on this process's PATH.
+
+    yt-dlp checks for FFmpeg on PATH before cut downloads (ignoring ffmpeg_location), and a PATH change
+    made by winget isn't seen by programs started before it.
+    """
+    folder = find_ffmpeg_dir(override)
+    if folder:
+        parts = os.environ.get("PATH", "").split(os.pathsep)
+        if str(folder) not in parts:
+            os.environ["PATH"] = os.pathsep.join([str(folder), *parts])
+    return folder
+
+
 def find_node() -> Path | None:
     on_path = shutil.which("node")
     if on_path:

@@ -132,6 +132,7 @@ body { margin: 0; }
 .app .tgrid.head{padding:9px 16px;background:var(--surface2);font-size:.857rem;font-weight:600;color:var(--muted)}
 .app .progress{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
 .app .progress > div{height:100%;background:var(--accent);transition:width .3s}
+.app .progress.busy > div{animation:mzvpulse 1.2s ease-in-out infinite}
 .app .overlay{position:fixed;inset:0;border:0;padding:0;margin:0;background:transparent;cursor:default}
 .app .pop{position:absolute;z-index:41;padding:14px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-lg)}
 .app .toast{position:fixed;left:24px;bottom:24px;z-index:80;max-width:560px;padding:10px 16px;border-radius:10px;background:var(--toast-bg);color:var(--toast-text);font-size:.929rem;box-shadow:var(--shadow-lg)}

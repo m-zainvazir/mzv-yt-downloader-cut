@@ -126,3 +126,55 @@ class DemoBackend:
             "tracks": track_list, "chapters": chapters, "is_short": False, "lyrics": lyrics,
             "music_only": tracks is MUSIC_ONLY,
         }
+
+    # ---- downloading (makes small real files with FFmpeg so the whole pipeline runs offline)
+    def fetch_media(self, item: dict, subs_needed: dict, tmp, progress, cancel) -> dict:
+        from .media import Cancelled, ffmpeg_exe, run_ffmpeg
+
+        exe = ffmpeg_exe(None)
+        c = item["choice"]
+        trim = c.get("trim")
+        full = float(item.get("duration") or 60)
+        length = (trim["end"] - trim["start"]) if trim else full
+        secs = max(1.0, min(3.0, length))
+        progress(planned={"demo": 1000.0}, stage="Cutting" if trim else "Downloading")
+        for i in range(8):
+            if cancel.is_set():
+                raise Cancelled()
+            _pause(0.6)
+            progress(fid="demo", downloaded=(i + 1) * 125.0, speed=6.5e6, eta=(7 - i) * DELAY * 0.6)
+        if c["kind"] == "mp3":
+            out = tmp / "media.mp3"
+            run_ffmpeg(exe, ["-f", "lavfi", "-i", f"sine=frequency=440:duration={secs}", "-c:a", "libmp3lame",
+                             "-b:a", f"{c['q']}k", str(out)], cancel=cancel)
+        else:
+            out = tmp / "media.mp4"
+            run_ffmpeg(exe, ["-f", "lavfi", "-i", f"testsrc2=size=640x360:rate=30:duration={secs}",
+                             "-f", "lavfi", "-i", f"sine=duration={secs}", "-c:v", "libx264", "-preset", "ultrafast",
+                             "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(out)], cancel=cancel)
+        thumb = None
+        if c.get("artwork"):
+            thumb = tmp / "media.jpg"
+            run_ffmpeg(exe, ["-f", "lavfi", "-i", "color=c=0x5746d6:s=640x360:d=0.1", "-frames:v", "1", str(thumb)])
+        subs = {lang: {"path": self._write_vtt(tmp, key, lang, full), "auto": auto} for lang, (key, auto) in subs_needed.items()}
+        return {"media": out, "thumb": thumb, "subs": subs, "h264": True, "key": c["q"]}
+
+    def fetch_subs(self, item: dict, subs_needed: dict, tmp, cancel) -> dict:
+        _pause(2)
+        full = float(item.get("duration") or 60)
+        return {lang: {"path": self._write_vtt(tmp, key, lang, full), "auto": auto} for lang, (key, auto) in subs_needed.items()}
+
+    @staticmethod
+    def _write_vtt(tmp, key: str, lang: str, duration: float):
+        def stamp(s: float) -> str:
+            ms = int(s * 1000)
+            return f"{ms // 3600000:02d}:{(ms // 60000) % 60:02d}:{(ms // 1000) % 60:02d}.{ms % 1000:03d}"
+        lines = ["WEBVTT", ""]
+        t, n = 0.0, 1
+        while t < duration:
+            lines += [f"{stamp(t)} --> {stamp(min(duration, t + 3.5))}", f"Demo line {n} in {lang}, sung softly", ""]
+            t += 4.0
+            n += 1
+        path = tmp / f"media.{key}.vtt"
+        path.write_text("\n".join(lines), encoding="utf-8")
+        return path

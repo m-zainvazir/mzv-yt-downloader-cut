@@ -103,9 +103,16 @@ export function connect() {
     hello(d) {
       state.demo = d.demo;
       state.settings = d.settings;
+      state.jobs = d.jobs || [];
+      state.history = d.history || [];
       applySnapshot(d.list);
       state.connected = true;
       state.everConnected = true;
+      for (const del of d.deliveries || []) deliver(del);
+    },
+    deliver(d) { deliver(d); },
+    batch_done(d) {
+      toast(d.failed ? `Downloads finished, ${d.failed} failed. See Downloads for details.` : 'All downloads finished. Windows also shows a notification, even if this tab is closed.', d.failed ? 'error' : 'info');
     },
     list(d) {
       state.ui.sel = {};
@@ -138,6 +145,21 @@ export function connect() {
     _open() { state.connected = true; },
     _error() { state.connected = false; },
   });
+}
+
+/** Save option A: hand finished files to Chrome. Claimed first so two open tabs don't both download it. */
+async function deliver(d) {
+  let files;
+  try { files = (await api(`/deliveries/${encodeURIComponent(d.job_id)}/claim`, { method: 'POST' })).files; } catch { return; }
+  for (const f of files) {
+    const a = document.createElement('a');
+    a.href = f.url;
+    a.download = f.name;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    await new Promise((r) => setTimeout(r, 400));
+  }
 }
 
 export async function reloadList() {

@@ -11,14 +11,21 @@ export function jobFor(id) {
   return found;
 }
 
+const SHORT_STAGE = { Downloading: '', Starting: 'Starting…', Cutting: 'Cutting…' };
+
 export function jobState(id) {
   const j = jobFor(id);
-  if (!j) return { st: 'idle', pct: 0, job: null };
-  const st = j.status === 'queued' ? 'queued' : (j.status === 'done' ? 'done' : (j.status === 'active' ? 'active' : 'idle'));
-  return { st, pct: Math.round(j.progress || 0), job: j };
+  if (!j) return { st: 'idle', pct: 0, job: null, label: '' };
+  const st = { queued: 'queued', active: 'active', done: 'done', skipped: 'done', failed: 'failed' }[j.status] || 'idle';
+  const pct = Math.round(j.progress || 0);
+  let label = `${pct}%`;
+  if (st === 'active' && j.stage && j.stage !== 'Downloading') label = SHORT_STAGE[j.stage] || 'Finishing…';
+  const indeterminate = st === 'active' && (j.stage === 'Cutting' || j.stage === 'Starting') && pct < 2;
+  return { st, pct, job: j, label, indeterminate, skipped: j.status === 'skipped' };
 }
 
-export const downloadedBefore = (id) => state.history.some((h) => h.video_id === id);
+/** Downloaded in an earlier session (this session's downloads show "Saved" on the row instead). */
+export const downloadedBefore = (id) => !jobFor(id) && state.history.some((h) => h.video_id === id);
 
 export function rowModel(it) {
   const ck = !isChecking(it);
