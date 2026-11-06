@@ -12,8 +12,11 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hmac
+import logging
 import os
 import secrets
+import shutil
+import threading
 import time
 from pathlib import Path
 from typing import Any, Literal
@@ -23,7 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import dialogs, tools
+from . import dialogs, notify, tools, updater
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .events import EventBus
 from .history import History
@@ -32,6 +35,8 @@ from .listing import DETAIL_SPACING, DETAIL_WORKERS, ListManager, PatchError
 from .settings import SettingsStore
 
 LAUNCH_CODE_TTL = 60  # seconds a one-time launch code stays valid
+IDLE_EXIT = 120       # seconds with no tab and nothing running before the engine exits
+log = logging.getLogger("server")
 
 LOCKED_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{name}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -70,6 +75,10 @@ class PathBody(BaseModel):
     path: str = Field(max_length=2000)
 
 
+class UpdateBody(BaseModel):
+    pre: bool = False
+
+
 def make_backend(demo: bool, settings: SettingsStore):
     if demo:
         from .demo import DemoBackend
@@ -95,14 +104,58 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     history = History()
     jobs = JobManager(lists._backend, bus, settings.get, history)
 
+    def restart_when_idle() -> None:
+        """After a yt-dlp update: restart now if nothing is downloading, else after the batch."""
+        restart = getattr(app.state, "restart", None)
+        if not restart:
+            return
+        if jobs.busy():
+            app.state.pending_restart = True
+            return
+        bus.publish("notice", {"level": "info", "text": "Restarting the engine to use the new yt-dlp…"})
+        threading.Timer(1.0, restart).start()
+
+    def on_batch_done(summary: dict) -> None:
+        if settings.get().notify:
+            notify.show(notify.batch_text(summary["count"], summary["failed"]))
+        if getattr(app.state, "pending_restart", False):
+            app.state.pending_restart = False
+            restart_when_idle()
+
+    jobs.on_batch_done = on_batch_done
+
+    def auto_update() -> None:
+        if demo or not settings.get().auto_update:
+            return
+        result = updater.check_and_update()
+        if result["updated"]:
+            bus.publish("notice", {"level": "info", "text": result["message"]})
+            restart_when_idle()
+
+    async def idle_watch() -> None:
+        last_busy = time.monotonic()
+        while True:
+            await asyncio.sleep(10)
+            if bus.listeners or jobs.busy() or lists.meta()["resolving"]:
+                last_busy = time.monotonic()
+                continue
+            if time.monotonic() - last_busy >= IDLE_EXIT:
+                log.info("No tab open and nothing running for %ss; exiting", IDLE_EXIT)
+                app.state.request_exit()
+                return
+
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
         bus.attach(asyncio.get_running_loop())
         lists.start()
         jobs.start()
+        threading.Thread(target=auto_update, name="auto-update", daemon=True).start()
+        watcher = asyncio.create_task(idle_watch()) if getattr(app.state, "request_exit", None) else None
         try:
             yield
         finally:
+            if watcher:
+                watcher.cancel()
             jobs.stop()
             lists.stop()
             history.close()
@@ -175,6 +228,27 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
                     "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node), "data_dir": str(DATA_DIR)}
 
         return await asyncio.to_thread(gather)
+
+    @app.post("/api/engine/restart")
+    async def restart_engine():
+        if not getattr(app.state, "restart", None):
+            raise PatchError("Restarting only works when the app was started from its shortcut.")
+        if jobs.busy():
+            raise PatchError("Wait for the downloads to finish first.")
+        threading.Timer(0.5, app.state.restart).start()
+        return {"message": "Restarting the engine…"}
+
+    @app.post("/api/engine/update")
+    async def update_now(body: UpdateBody):
+        if demo:
+            return {"message": "Demo mode: updates are skipped.", "updated": False}
+        result = await asyncio.to_thread(updater.check_and_update, body.pre, True)
+        if result["updated"]:
+            restart_when_idle()
+            result["message"] += " The engine restarts to use it" + (" after the current downloads." if jobs.busy() else ".")
+        elif not body.pre and result.get("latest") and not updater.is_newer(result["latest"], result["version"]):
+            result["can_try_nightly"] = True
+        return result
 
     # ---- Windows helpers for Settings
     @app.get("/api/fonts")
@@ -351,6 +425,15 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     @app.put("/api/settings")
     async def put_settings(patch: dict[str, Any]):
+        if patch.get("cookies_file"):
+            # yt-dlp writes cookies back to the file it's given, so work on a copy in data/.
+            src = Path(str(patch["cookies_file"]))
+            if not src.is_file():
+                return JSONResponse({"error": "That cookies file wasn’t found."}, status_code=400)
+            dst = DATA_DIR / "cookies.txt"
+            if src.resolve() != dst.resolve():
+                shutil.copyfile(src, dst)
+            patch = {**patch, "cookies_file": str(dst)}
         try:
             value = settings.update(patch)
         except ValueError as exc:  # includes pydantic's ValidationError

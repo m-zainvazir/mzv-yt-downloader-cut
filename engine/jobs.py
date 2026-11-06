@@ -80,6 +80,7 @@ class JobManager:
         self._last_pub = 0.0
         self._pub_timer: threading.Timer | None = None
         self._batch_size = 0
+        self._batch_failed = 0
         self.on_batch_done: Callable[[dict], None] | None = None
 
     # ---- lifecycle
@@ -285,6 +286,8 @@ class JobManager:
                         self._jobs.pop(job["id"])
             else:
                 log.exception("Job %s failed", job["id"])
+                with self._lock:
+                    self._batch_failed += 1
                 from_ytdlp = type(exc).__module__.startswith("yt_dlp")
                 job.update(status="failed", stage="", error=friendly_error(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
                            finished=time.time())
@@ -311,8 +314,7 @@ class JobManager:
             if self._batch_size == 0 or any(j["status"] in ("queued", "active") for j in self._jobs.values()):
                 return
             size, self._batch_size = self._batch_size, 0
-            recent = [j for j in self._jobs.values() if j.get("finished") and j["finished"] > time.time() - 24 * 3600]
-            failed = sum(1 for j in recent if j["status"] == "failed")
+            failed, self._batch_failed = self._batch_failed, 0
         summary = {"count": size, "failed": failed}
         self._bus.publish("batch_done", summary)
         if self.on_batch_done:

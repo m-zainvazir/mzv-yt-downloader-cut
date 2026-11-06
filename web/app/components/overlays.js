@@ -178,9 +178,15 @@ export const SettingsDialog = {
         setSetting(kind === 'folder' ? { folder: res.path } : { cookies_file: res.path });
       } catch (e) { toast(e.message, 'error'); }
     }
-    async function updateNow() {
-      toast('Checking for a newer yt-dlp…');
-      try { const r = await api('/engine/update', { method: 'POST' }); toast(r.message); } catch (e) { toast(e.message, 'error'); }
+    async function updateNow(pre = false) {
+      toast(pre ? 'Getting the newest nightly yt-dlp…' : 'Checking for a newer yt-dlp…');
+      try {
+        const r = await api('/engine/update', { method: 'POST', body: { pre } });
+        toast(r.message);
+        if (r.can_try_nightly && confirm(`${r.message}\n\nIf a YouTube fix hasn’t reached the stable version yet, the nightly build may already have it. Install the nightly build?`)) {
+          updateNow(true);
+        }
+      } catch (e) { toast(e.message, 'error'); }
     }
     const listName = computed(() => (state.list.sources.find((x) => x.folder) || {}).folder || 'Study Mix');
     const where = computed(() => (s.value.save === 'folder' ? s.value.folder : '(the folder you pick)'));

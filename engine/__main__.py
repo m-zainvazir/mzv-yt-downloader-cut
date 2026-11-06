@@ -8,8 +8,11 @@ import logging.handlers
 import os
 import secrets
 import socket
+import subprocess
 import sys
+import time
 from datetime import datetime
+from pathlib import Path
 
 import uvicorn
 
@@ -42,8 +45,22 @@ def load_or_create_secret() -> str:
     return value
 
 
-def bind_socket() -> socket.socket:
-    """Use the usual port so the tab's address stays the same; fall back to any free port."""
+def bind_socket(wait: float = 0) -> socket.socket:
+    """Use the usual port so the tab's address stays the same; fall back to any free port.
+
+    wait: seconds to keep trying the usual port (after a restart the old engine is still closing).
+    """
+    deadline = time.monotonic() + wait
+    while wait and time.monotonic() < deadline:
+        sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        if os.name == "nt":
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            sock.bind((HOST, DEFAULT_PORT))
+            return sock
+        except OSError:
+            sock.close()
+            time.sleep(0.3)
     for port in (DEFAULT_PORT, 0):
         sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         if os.name == "nt":
@@ -61,7 +78,7 @@ def main() -> None:
     setup_logging()
     log = logging.getLogger("engine")
     secret = load_or_create_secret()
-    sock = bind_socket()
+    sock = bind_socket(wait=15 if "--after" in sys.argv else 0)
     port = sock.getsockname()[1]
     ENGINE_FILE.write_text(json.dumps({"port": port, "pid": os.getpid(), "started": datetime.now().isoformat(timespec="seconds")}), encoding="utf-8")
 
@@ -75,8 +92,26 @@ def main() -> None:
 
     atexit.register(cleanup)
     log.info("Engine starting on http://%s:%s (pid %s)", HOST, port, os.getpid())
-    config = uvicorn.Config(create_app(secret, port), log_config=None, access_log=False, lifespan="on")
-    uvicorn.Server(config).run(sockets=[sock])
+    app = create_app(secret, port)
+    server = uvicorn.Server(uvicorn.Config(app, log_config=None, access_log=False, lifespan="on"))
+
+    def request_exit() -> None:
+        server.should_exit = True
+
+    def restart() -> None:
+        """Start a fresh engine (it waits for this one to free the port), then stop this one."""
+        pythonw = Path(sys.executable).with_name("pythonw.exe")
+        exe = str(pythonw if pythonw.exists() else sys.executable)
+        flags = (subprocess.DETACHED_PROCESS | subprocess.CREATE_NEW_PROCESS_GROUP | subprocess.CREATE_NO_WINDOW) if os.name == "nt" else 0
+        subprocess.Popen([exe, "-m", "engine", "--after", str(os.getpid())], cwd=str(Path(__file__).resolve().parent.parent),
+                         creationflags=flags, close_fds=True, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                         stderr=subprocess.DEVNULL)
+        log.info("Restarting the engine")
+        request_exit()
+
+    app.state.request_exit = request_exit
+    app.state.restart = restart
+    server.run(sockets=[sock])
     log.info("Engine stopped")
 
 
