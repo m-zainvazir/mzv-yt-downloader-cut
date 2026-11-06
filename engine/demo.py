@@ -127,6 +127,9 @@ class DemoBackend:
             "music_only": tracks is MUSIC_ONLY,
         }
 
+    def storyboard(self, video_id: str):
+        return None
+
     # ---- downloading (makes small real files with FFmpeg so the whole pipeline runs offline)
     def fetch_media(self, item: dict, subs_needed: dict, tmp, progress, cancel) -> dict:
         from .media import Cancelled, ffmpeg_exe, run_ffmpeg

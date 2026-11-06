@@ -284,6 +284,13 @@ class YouTubeBackend:
                     out["music_only"] = out["lyrics"] is None and text is not None
             return out
 
+    def storyboard(self, video_id: str) -> dict | None:
+        from yt_dlp import YoutubeDL
+
+        with YoutubeDL(self._opts()) as ydl:
+            info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False, process=False)
+        return parse_storyboards(info)
+
     # ---- downloading (M5)
     def fetch_media(self, item: dict, subs_needed: dict, tmp: Path, progress: Callable[..., None], cancel) -> dict:
         """Download one video's media (+ thumbnail and needed subtitles) into tmp. Trims via yt-dlp's ranges."""
@@ -392,6 +399,26 @@ class YouTubeBackend:
             return None
 
 
+def parse_storyboards(info: dict) -> dict | None:
+    """YouTube's preview sprite sheets: {"small": sheet (~160 px frames), "large": sheet (~320 px)} or None.
+
+    sheet = {"w", "h", "cols", "rows", "fps", "frags": [{"url", "duration"}]}
+    """
+    sheets = []
+    for f in info.get("formats") or []:
+        if f.get("format_note") != "storyboard" or not f.get("fragments") or not f.get("columns"):
+            continue
+        frags = [{"url": fr["url"], "duration": float(fr.get("duration") or 0)} for fr in f["fragments"] if fr.get("url")]
+        if frags:
+            sheets.append({"w": f.get("width") or 0, "h": f.get("height") or 0, "cols": f["columns"], "rows": f.get("rows") or 1,
+                           "fps": float(f.get("fps") or 0.5), "frags": frags})
+    if not sheets:
+        return None
+    small = min(sheets, key=lambda s: abs(s["w"] - 160))
+    large = max((s for s in sheets if s["w"] <= 320), key=lambda s: s["w"], default=small)
+    return {"small": small, "large": large}
+
+
 def parse_details(info: dict) -> dict:
     live = info.get("live_status")
     formats = info.get("formats") or []
@@ -410,4 +437,5 @@ def parse_details(info: dict) -> dict:
         "tracks": tracks,
         "chapters": parse_chapters(info),
         "is_short": bool(info.get("width") and info.get("height") and info["height"] > info["width"]),
+        "storyboard": parse_storyboards(info),  # kept by the engine, sent only when the trim editor asks
     }

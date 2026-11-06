@@ -3,6 +3,8 @@
 import { computed, reactive, ref, watch, onBeforeUnmount, onMounted } from '../../vendor/vue.esm-browser.prod.js';
 import { Icon } from './icon.js';
 import { state, patchOne, patchItems, closePop, subsNow } from '../store.js';
+import { api } from '../api.js';
+import { swatchFor } from './shell.js';
 import { qualityOptions, fallbackQ, keyHeight, detailsKnown, choiceLabel } from '../quality.js';
 import { fmtSize, hms, parseHms, plural } from '../format.js';
 
@@ -180,6 +182,18 @@ export const SubsPanel = {
       return src + (it.choice.lyrics_on ? `On: ${lyricsAsText()} (change this in Settings).` : 'Off until you turn it on.');
     });
 
+    // When a song has subtitles in several languages, pick which one becomes the lyrics (PLAN §8).
+    const lyricChoices = computed(() => {
+      const it = one.value;
+      if (!it || !it.lyrics || it.choice.kind !== 'mp3') return [];
+      return (it.tracks || []).filter((t) => !t.kinds.includes('translated'))
+        .map((t) => ({ lang: t.lang, label: `${t.name} · ${t.kinds.map((k) => KIND_LABEL[k]).join(' · ')}` }));
+    });
+    const lyricLang = computed(() => (one.value && one.value.lyrics ? (one.value.choice.lyrics_lang || one.value.lyrics.lang) : ''));
+    const setLyricLang = (e) => {
+      const it = one.value;
+      patchOne(it.id, { lyrics_lang: e.target.value === it.lyrics.lang ? null : e.target.value });
+    };
     const hasTracks = computed(() => props.items.some((it) => (it.tracks || []).length));
     const dlNowDisabled = computed(() => {
       if (one.value) return hasTracks.value ? !one.value.choice.subs.langs.length : !one.value.lyrics;
@@ -203,7 +217,7 @@ export const SubsPanel = {
     });
     return {
       one, isMp4, isMp3, langs, toggleLang, showAll, fmt, setFmt, FORMATS, PUTS, put, setPut, putNote,
-      lyrOn, lyrDisabled, toggleLyrics, lyrNote, hasTracks, dlNowDisabled, dlNowLabel, dlNowNote, headNote, noneText,
+      lyrOn, lyrDisabled, toggleLyrics, lyrNote, hasTracks, lyricChoices, lyricLang, setLyricLang, dlNowDisabled, dlNowLabel, dlNowNote, headNote, noneText,
       dlNow: () => subsNow(props.items.map((it) => it.id)), closePop, mp4s,
     };
   },
@@ -244,6 +258,12 @@ export const SubsPanel = {
     <span style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:.929rem">{{ one ? 'Save lyrics with the MP3' : 'MP3s: save lyrics' }}</span><span class="note">{{ lyrNote }}</span></span>
     <button class="switch" :class="{on: lyrOn}" role="switch" :aria-checked="lyrOn" aria-label="Save lyrics with the MP3" :disabled="lyrDisabled" @click="toggleLyrics"><span class="knob"></span></button>
   </div>
+  <div v-if="isMp3 && lyricChoices.length > 1" class="srow" style="padding:0 2px">
+    <label class="note" :for="'lyr-' + variant">Lyrics from</label>
+    <select :id="'lyr-' + variant" class="field" :value="lyricLang" @change="setLyricLang" style="height:32px;max-width:260px">
+      <option v-for="c in lyricChoices" :key="c.lang" :value="c.lang">{{ c.label }}</option>
+    </select>
+  </div>
   <div v-if="variant==='pop'" style="display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--border)">
     <span class="note">{{ dlNowNote }}</span>
     <div style="display:flex;gap:8px">
@@ -257,6 +277,29 @@ export const SubsPanel = {
   </div>
 </div>`,
 };
+
+// ---------------------------------------------------------------- storyboard frames
+
+/** CSS for the frame of a YouTube storyboard sheet at time t (seconds). */
+export function frameStyle(sheet, t) {
+  const per = sheet.cols * sheet.rows;
+  let start = 0;
+  const frags = sheet.frags;
+  for (let i = 0; i < frags.length; i++) {
+    const f = frags[i];
+    if (t < start + f.duration || i === frags.length - 1) {
+      const idx = Math.max(0, Math.min(per - 1, Math.floor((t - start) * sheet.fps)));
+      const col = idx % sheet.cols, row = Math.floor(idx / sheet.cols);
+      return {
+        backgroundImage: `url("${f.url}")`,
+        backgroundSize: `${sheet.cols * 100}% ${sheet.rows * 100}%`,
+        backgroundPosition: `${sheet.cols > 1 ? (col / (sheet.cols - 1)) * 100 : 0}% ${sheet.rows > 1 ? (row / (sheet.rows - 1)) * 100 : 0}%`,
+      };
+    }
+    start += f.duration;
+  }
+  return {};
+}
 
 // ---------------------------------------------------------------- preview player (YouTube embed)
 
@@ -276,7 +319,7 @@ function loadYouTubeApi() {
 }
 
 export const PreviewPlayer = {
-  props: { item: { type: Object, required: true }, start: { type: Number, default: 0 } },
+  props: { item: { type: Object, required: true }, start: { type: Number, default: 0 }, board: Object, pos: { type: Number, default: 0 } },
   emits: ['time'],
   setup(props, { emit, expose }) {
     const host = ref(null);
@@ -327,14 +370,16 @@ export const PreviewPlayer = {
     onMounted(create);
     watch(() => props.item.id, create);
     onBeforeUnmount(destroy);
-    return { host, failed };
+    return { host, failed, frameStyle, swatchFor };
   },
   template: `
 <div class="player">
   <div ref="host" v-show="!failed" style="position:absolute;inset:0"></div>
   <template v-if="failed">
-    <img v-if="item.thumbnail" :src="item.thumbnail" alt="" style="opacity:.55">
-    <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;text-align:center;color:#fff;font-size:.929rem;text-shadow:0 1px 3px rgba(0,0,0,.8)">{{ failed }}</div>
+    <div v-if="board && board.large" :style="{position:'absolute',inset:0, ...frameStyle(board.large, pos)}"></div>
+    <img v-else-if="item.thumbnail" :src="item.thumbnail" alt="" style="opacity:.55">
+    <div v-else :style="{position:'absolute',inset:0,background: swatchFor(item.id)}"></div>
+    <div :style="{position:'absolute',left:0,right:0,bottom:0,padding:'10px 14px',textAlign:'center',color:'#fff',fontSize:'.857rem',background:'linear-gradient(transparent, rgba(0,0,0,.75))'}">{{ failed }}</div>
   </template>
 </div>`,
 };
@@ -352,6 +397,24 @@ export const TrimPanel = {
   setup(props) {
     const player = ref(null);
     const pos = ref(0);
+    const board = ref(null);
+    async function loadBoard() {
+      board.value = null;
+      try { board.value = (await api(`/items/${encodeURIComponent(props.item.id)}/storyboard`)).storyboard; } catch { /* frames are optional */ }
+    }
+    onMounted(loadBoard);
+    watch(() => props.item.id, loadBoard);
+    const stripEl = ref(null);
+    const stripW = ref(480);
+    let ro = null;
+    onMounted(() => {
+      if (!stripEl.value) return;
+      stripW.value = stripEl.value.clientWidth || 480;
+      ro = new ResizeObserver((e) => { stripW.value = e[0].contentRect.width; });
+      ro.observe(stripEl.value);
+    });
+    onBeforeUnmount(() => ro && ro.disconnect());
+    const cells = computed(() => Math.max(4, Math.min(16, Math.round(stripW.value / 78))));
     const draft = reactive({ start: '', end: '', mode: 'precise' });
     const dur = computed(() => props.item.duration || 0);
     const isMp4 = computed(() => props.item.choice.kind === 'mp4');
@@ -410,18 +473,23 @@ export const TrimPanel = {
       label: `${c.title} · ${hms(c.start).replace(/^00:/, '')}`,
       pick: () => { setStart(c.start); setEnd(c.end || dur.value); if (player.value) player.value.seek(c.start); },
     })));
-    // Filmstrip: YouTube's own frames (start, ~25%, ~50%, ~75%); real storyboards arrive with M6.
+    // Filmstrip: frames from YouTube's storyboard, one cell per ~78 px so frames keep their 16:9 shape.
     const frames = computed(() => {
-      const id = props.item.id;
-      const imgs = ['default', '1', '2', '3'].map((n) => `https://i.ytimg.com/vi/${id}/${n}.jpg`);
-      return Array.from({ length: 12 }, (_, i) => imgs[Math.min(3, Math.floor(i / 3))]);
+      const n = cells.value;
+      const d = dur.value || 1;
+      const sheet = board.value && board.value.small;
+      return Array.from({ length: n }, (_, i) => {
+        if (sheet) return frameStyle(sheet, ((i + 0.5) / n) * d);
+        if (!props.item.thumbnail) return { background: swatchFor(props.item.id) };
+        return { backgroundImage: `url("${props.item.thumbnail}")` };
+      });
     });
     const pct = (t) => (dur.value ? Math.max(0, Math.min(100, (t / dur.value) * 100)) : 0);
     const selLeft = computed(() => pct(a.value ?? 0));
     const selWidth = computed(() => Math.max(0, pct(b.value ?? dur.value) - pct(a.value ?? 0)));
     return {
       player, pos, draft, dur, isMp4, err, line, apply, removeTrim, setMode, onTime, scrub, onRangeA, onRangeB,
-      chapters, frames, selLeft, selWidth, pct, hms, MODE_NOTE, a, b, commitLive,
+      chapters, frames, cells, stripEl, board, selLeft, selWidth, pct, hms, MODE_NOTE, a, b, commitLive,
       startHere: () => setStart(Math.floor(pos.value)), endHere: () => setEnd(Math.ceil(pos.value)),
       fullVideo: () => { setStart(0); setEnd(dur.value); },
     };
@@ -429,12 +497,12 @@ export const TrimPanel = {
   template: `
 <div :style="variant==='inline' ? 'display:flex;flex-wrap:wrap;gap:18px;align-items:flex-start' : 'display:flex;flex-direction:column;gap:12px'">
   <div :style="variant==='inline' ? 'flex:1 1 380px;min-width:0;display:flex;flex-direction:column;gap:10px' : 'display:flex;flex-direction:column;gap:10px'">
-    <PreviewPlayer ref="player" :item="item" :start="a || 0" @time="onTime"/>
+    <PreviewPlayer ref="player" :item="item" :start="a || 0" :board="board" :pos="pos" @time="onTime"/>
     <label class="sr" :for="'scrub-' + variant">Preview position</label>
     <input :id="'scrub-' + variant" class="scrub" type="range" min="0" :max="dur || 1" step="1" :value="pos" @input="scrub">
-    <div class="strip">
-      <div class="filmstrip" style="grid-template-columns:repeat(12,minmax(0,1fr))">
-        <div v-for="(f, i) in frames" :key="i" :style="{backgroundImage: 'url(' + f + ')'}"></div>
+    <div class="strip" ref="stripEl">
+      <div class="filmstrip" :style="{gridTemplateColumns: 'repeat(' + cells + ',minmax(0,1fr))'}">
+        <div v-for="(f, i) in frames" :key="i" :style="f"></div>
       </div>
       <div style="position:absolute;inset:0;border-radius:8px;overflow:hidden;pointer-events:none">
         <div :style="{position:'absolute',top:0,bottom:0,left: selLeft + '%',width: selWidth + '%',border:'2px solid var(--accent)',borderRadius:'6px',boxShadow:'0 0 0 9999px rgba(0,0,0,.5)'}"></div>

@@ -181,7 +181,7 @@ function applyLocal(item, p) {
     c.trim = t && !full ? { start: t.start, end: t.end, mode: t.mode || 'precise' } : null;
   }
   if (p.subs) Object.assign(c.subs, p.subs);
-  for (const f of ['lyrics_on', 'artwork', 'compat_h264']) if (f in p) c[f] = p[f];
+  for (const f of ['lyrics_on', 'lyrics_lang', 'artwork', 'compat_h264']) if (f in p) c[f] = p[f];
   item.choice = c;
 }
 

@@ -227,6 +227,18 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     async def patch_items(body: PatchBody):
         return {"items": lists.patch(body.changes)}
 
+    @app.get("/api/items/{video_id}/storyboard")
+    async def storyboard(video_id: str):
+        board = lists.storyboard(video_id)
+        if board is None and not demo:
+            backend = lists._backend()
+            try:
+                board = await asyncio.to_thread(backend.storyboard, video_id)
+            except Exception:  # preview frames are a nice-to-have; the editor works without them
+                board = None
+            lists.remember_storyboard(video_id, board)
+        return {"storyboard": board}
+
     @app.post("/api/items/{video_id}/recheck")
     async def recheck(video_id: str):
         lists.recheck(video_id)

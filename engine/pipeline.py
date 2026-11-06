@@ -32,13 +32,18 @@ def needed_subs(item: dict, download_now: bool = False) -> dict[str, tuple[str, 
     elif c["kind"] == "mp4" and c["subs"]["with_video"] != "off":
         langs = c["subs"]["langs"][:1] if c["subs"]["with_video"] == "burn" else list(c["subs"]["langs"])
     elif c["kind"] == "mp3" and c.get("lyrics_on") and item.get("lyrics"):
-        langs = [item["lyrics"]["lang"]]
+        langs = [lyrics_lang(item)]
     out = {}
     for lang in langs:
         k = sub_key(item, lang)
         if k:
             out[lang] = k
     return out
+
+
+def lyrics_lang(item: dict) -> str:
+    """The language that becomes the lyrics: the user's pick, else the detected one (PLAN §8)."""
+    return item["choice"].get("lyrics_lang") or item["lyrics"]["lang"]
 
 
 def prepare_subs(item: dict, fetched: dict[str, dict]) -> dict:
@@ -129,7 +134,7 @@ def finish_media(job: dict, fetched: dict, settings, cancel, stage: Callable[[st
     else:
         lyr = None
         if c.get("lyrics_on") and item.get("lyrics"):
-            ssa = prepared.get(item["lyrics"]["lang"])
+            ssa = prepared.get(lyrics_lang(item))
             if ssa is not None and subtools.has_words(ssa):
                 lyr = ssa
         inside = lyr is not None and settings.lyrics_as in ("mp3", "both")
@@ -140,7 +145,7 @@ def finish_media(job: dict, fetched: dict, settings, cancel, stage: Callable[[st
                           url=url if c["artwork"] else None, cover=cover,
                           lyrics=subtools.to_plain_lyrics(lyr) if inside else None,
                           timed=subtools.timed_lyrics(lyr) if inside else None,
-                          lang=media.lang3(item["lyrics"]["lang"]) if inside else "eng")
+                          lang=media.lang3(lyrics_lang(item)) if inside else "eng")
         outputs[".mp3"] = cur
         if lyr is not None and settings.lyrics_as in ("lrc", "both"):
             p = tmp / "lyrics.lrc"

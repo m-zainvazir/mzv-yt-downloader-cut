@@ -190,6 +190,15 @@ def test_lyrics_inside_mp3_and_number_rule(client):
     assert tags.getall("USLT") and tags.getall("SYLT") and len(first["files"]) == 1
 
 
+def test_pick_lyrics_language(client):
+    bad = client.patch("/api/items", json={"changes": [{"id": "demoVideo03", "patch": {"lyrics_lang": "xx"}}]})
+    assert bad.status_code == 400
+    client.patch("/api/items", json={"changes": [{"id": "demoVideo03", "patch": {"lyrics_on": True, "lyrics_lang": "es"}}]})
+    (job,) = run_jobs(client, ["demoVideo03"])
+    lrc = next(Path(f) for f in job["files"] if f.endswith(".lrc"))
+    assert "Demo line 1 in es" in lrc.read_text(encoding="utf-8")
+
+
 def test_mp4_trim_embed_subs_and_cover(client):
     client.patch("/api/items", json={"changes": [{"id": "demoVideo03", "patch": {
         "kind": "mp4", "q": "1080p", "trim": {"start": 72, "end": 74.5, "mode": "precise"},

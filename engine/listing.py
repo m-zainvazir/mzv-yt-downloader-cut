@@ -59,6 +59,7 @@ class ChoicePatch(BaseModel):
     trim: TrimChoice | None = None
     subs: SubsPatch | None = None
     lyrics_on: bool | None = None
+    lyrics_lang: str | None = Field(None, max_length=20)
     artwork: bool | None = None
     compat_h264: bool | None = None
 
@@ -69,7 +70,8 @@ class PatchError(ValueError):
 
 def default_choice(settings: Any) -> dict:
     return {"kind": settings.default_kind, "q": settings.default_q, "trim": None, "compat_h264": False,
-            "subs": {"langs": [], "fmt": "srt", "with_video": "off"}, "lyrics_on": False, "artwork": True}
+            "subs": {"langs": [], "fmt": "srt", "with_video": "off"}, "lyrics_on": False, "lyrics_lang": None,
+            "artwork": True}
 
 
 def apply_choice(item: dict, raw_patch: dict) -> None:
@@ -109,6 +111,11 @@ def apply_choice(item: dict, raw_patch: dict) -> None:
             if v is not None:
                 subs[k] = v
         choice["subs"] = subs
+    if "lyrics_lang" in fields:
+        lang = p.lyrics_lang
+        if lang and not any(t["lang"] == lang for t in item.get("tracks") or []):
+            raise PatchError("That language isn’t available for this video")
+        choice["lyrics_lang"] = lang or None
     for flag in ("lyrics_on", "artwork", "compat_h264"):
         if flag in fields and getattr(p, flag) is not None:
             choice[flag] = getattr(p, flag)
@@ -196,6 +203,7 @@ class ListManager:
         self._resolving = False
         self._next_sid = 1
         self._demo_thumbs = False  # demo videos have no YouTube thumbnails
+        self._boards: dict[str, dict] = {}  # storyboards, sent only when the trim editor asks
 
     # ---- lifecycle
     def start(self) -> None:
@@ -243,6 +251,15 @@ class ListManager:
     def snapshot(self) -> dict:
         with self._lock:
             return {**self._meta_locked(), "items": [self._items[i] for i in self._order]}
+
+    def storyboard(self, video_id: str) -> dict | None:
+        with self._lock:
+            return self._boards.get(video_id)
+
+    def remember_storyboard(self, video_id: str, board: dict | None) -> None:
+        if board:
+            with self._lock:
+                self._boards[video_id] = board
 
     def item(self, video_id: str) -> dict | None:
         with self._lock:
@@ -472,6 +489,10 @@ class ListManager:
                 if gen == self._gen and item:
                     if details:
                         apply_details(item, details)
+                        if details.get("storyboard"):
+                            if len(self._boards) > 300:
+                                self._boards.pop(next(iter(self._boards)))
+                            self._boards[vid] = details["storyboard"]
                     else:
                         item["status"], item["reason"] = "unavailable", friendly_error(error or "")
                     self._pub_items([vid])

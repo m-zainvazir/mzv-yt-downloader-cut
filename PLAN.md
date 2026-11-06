@@ -1,6 +1,6 @@
 # MZV YT Downloader — Project Plan
 
-Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend), **M2–M4** (shared front end, Table and Studio layouts, ported from the mockup; checked in headless Chrome with `scripts/ui_smoke.py`), **M5** (real downloads: queue, formats, MP3 CBR, cuts, subtitles embed/burn, lyrics, artwork, naming, save options A/B/C, Own folder, history). Next: M6 (trim: real storyboard frames).
+Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend), **M2–M4** (shared front end, Table and Studio layouts, ported from the mockup; checked in headless Chrome with `scripts/ui_smoke.py`), **M5** (real downloads: queue, formats, MP3 CBR, cuts, subtitles embed/burn, lyrics, artwork, naming, save options A/B/C, Own folder, history). **M6** (trim: real storyboard frames in the filmstrip, frame-by-frame fallback when an owner blocks embedding), **M7** (subtitles, lyrics incl. "Lyrics from" language pick, artwork; mostly built in M5). Next: M8–M9 (history polish, auto-update, notifications, idle shutdown).
 
 Measured with real YouTube (6 Nov 2026, this PC's connection ≈ 2 MB/s from YouTube):
 - MP3 of a 3.5-min song: 13 s; a 37 s MP3 clip: 10 s.
