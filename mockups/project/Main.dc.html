@@ -1,0 +1,888 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option 1 · Your spec</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500;600&amp;display=swap">
+<style>
+body{margin:0}
+.o1{--bg:#f2f4f7;--surface:#ffffff;--surface2:#f5f7fa;--hover:#f8fafc;--border:#e3e7ed;--border-strong:#c3cad5;--text:#111827;--muted:#556070;--accent:#2563eb;--accent-hover:#1d4ed8;--accent-text:#1d4ed8;--accent-soft:#e7efff;--sel:#eaf1ff;--success:#15803d;--danger:#b42318;--toast-bg:#111827;--toast-text:#f9fafb;--shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);--shadow-lg:0 14px 34px rgba(16,24,40,.18),0 2px 6px rgba(16,24,40,.08)}
+.o1[data-theme="dark"]{--bg:#0d1015;--surface:#151922;--surface2:#1b2029;--hover:#1a1f28;--border:#283040;--border-strong:#3c4658;--text:#e6e9ef;--muted:#9aa4b5;--accent:#2563eb;--accent-hover:#3b74f0;--accent-text:#8ab4ff;--accent-soft:#18264a;--sel:#16223d;--success:#4ade80;--danger:#ff8f80;--toast-bg:#e6e9ef;--toast-text:#0d1015;--shadow:0 1px 2px rgba(0,0,0,.4);--shadow-lg:0 16px 40px rgba(0,0,0,.6)}
+.o1 *{box-sizing:border-box}
+.o1 button{font:inherit;cursor:pointer}
+.o1 button:disabled{opacity:.5;cursor:not-allowed}
+.o1 .btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:500;font-size:13px;white-space:nowrap}
+.o1 .btn:hover{border-color:var(--border-strong);background:var(--surface2)}
+.o1 .btn-primary{background:var(--accent);border-color:var(--accent);color:#ffffff}
+.o1 .btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.o1 .btn.is-set{border-color:var(--accent);color:var(--accent-text)}
+.o1 .icon-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.o1 .icon-btn:hover{background:var(--surface2);border-color:var(--border-strong)}
+.o1 button:focus-visible,.o1 input:focus-visible,.o1 textarea:focus-visible,.o1 select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.o1 .field{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:0 10px;font:inherit;font-size:13px}
+.o1 textarea.field{height:auto;min-height:36px;padding:7px 10px;resize:none;line-height:20px}
+.o1 .field::placeholder{color:var(--muted)}
+.o1 .card{background:var(--surface);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow)}
+.o1 .tab{height:46px;border:0;background:var(--surface2);color:var(--muted);font-weight:600;font-size:14px;display:flex;align-items:center;justify-content:center;gap:8px}
+.o1 .tab.on{background:var(--accent-soft);color:var(--accent-text);box-shadow:inset 0 -2px 0 var(--accent)}
+.o1 .badge{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--surface);border:1px solid var(--border);color:var(--muted);font-size:11px;font-weight:700}
+.o1 .row:hover{background:var(--hover)}
+.o1 .row.is-sel{background:var(--sel)}
+.o1 .opt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-size:13px}
+.o1 .opt:hover{background:var(--surface2)}
+.o1 .opt.on{background:var(--accent-soft)}
+.o1 .radio{flex:0 0 auto;width:16px;height:16px;border-radius:50%;border:2px solid var(--border-strong)}
+.o1 .opt.on .radio{border:5px solid var(--accent)}
+.o1 .seg{height:30px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 8px}
+.o1 .seg.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.14)}
+.o1 .lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.o1 .mono{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace}
+.o1 input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+@keyframes o1pulse{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
+.o1 .skel{background:var(--surface2);border-radius:6px;animation:o1pulse 1.2s ease-in-out infinite}
+</style>
+</helmet>
+<div data-root="1" class="o1" data-theme="{{theme}}" style="position: relative; min-height: 1100px; background: var(--bg); color: var(--text); font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 14px; line-height: 1.45;">
+<div style="max-width: 1200px; margin: 0 auto; padding: 20px 24px 48px; display: flex; flex-direction: column; gap: 16px;">
+
+<header style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+  <div style="display: flex; align-items: center; gap: 10px;">
+    <span style="width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: #ffffff; display: inline-flex; align-items: center; justify-content: center;">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+    </span>
+    <div style="display: flex; flex-direction: column; line-height: 1.2;">
+      <span style="font-weight: 700; font-size: 16px;">YT Downloader</span>
+      <span style="font-size: 12px; color: var(--muted);">Cut · Convert · Download</span>
+    </div>
+  </div>
+  <div style="display: flex; align-items: center; gap: 8px;">
+    <button class="btn" onClick="{{toggleTheme}}" aria-label="Switch to {{otherTheme}} theme">
+      <sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></sc-if>
+      <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+      <span>{{themeLabel}}</span>
+    </button>
+    <button class="btn" onClick="{{openSettings}}">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      <span>Settings</span>
+    </button>
+  </div>
+</header>
+
+<main class="card">
+  <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-bottom: 1px solid var(--border);">
+    <button class="tab {{tabVideosCls}}" onClick="{{showVideos}}" aria-pressed="{{isVideosTab}}" style="border-top-left-radius: 12px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"></rect><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"></path></svg>
+      <span>List Video</span>
+      <span class="badge">{{rowCount}}</span>
+    </button>
+    <button class="tab {{tabDlCls}}" onClick="{{showDownloads}}" aria-pressed="{{isDlTab}}" style="border-top-right-radius: 12px;">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+      <span>Downloader</span>
+      <span class="badge">{{dlCount}}</span>
+    </button>
+  </div>
+
+  <sc-if value="{{isVideosTab}}" hint-placeholder-val="{{ true }}">
+    <div style="padding: 16px 20px; display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid var(--border);">
+      <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;">
+        <label for="o1-links" style="height: 36px; display: inline-flex; align-items: center; font-size: 13px; font-weight: 600;">Enter URL</label>
+        <textarea id="o1-links" class="field" rows="{{inputRows}}" value="{{input}}" onChange="{{onInput}}" placeholder="Paste a video link, several links (one per line), or a playlist link" style="flex: 1 1 420px; min-width: 0;"></textarea>
+        <button class="btn btn-primary" onClick="{{doFetch}}" disabled="{{loading}}">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span>{{fetchLabel}}</span>
+        </button>
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <label for="o1-order" style="font-size: 13px; color: var(--muted);">Order by</label>
+          <select id="o1-order" class="field" value="{{order}}" onChange="{{onOrder}}">
+            <option value="playlist">Playlist order</option>
+            <option value="date">Upload date</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="duration">Duration</option>
+          </select>
+        </div>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 12px; color: var(--muted);">
+        <span style="display: inline-flex; align-items: center; gap: 6px; color: var(--text); font-weight: 500;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"></path><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"></path></svg>
+          <span>{{detectText}}</span>
+        </span>
+        <span>Tips: tick “All” to select every video · hold Shift to select a range · put each link on its own line.</span>
+      </div>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <div style="min-width: 900px;">
+        <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 180px 132px 76px 92px; gap: 14px; align-items: center; padding: 10px 20px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--muted);">
+          <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--text);"><input type="checkbox" checked="{{allSel}}" onChange="{{toggleAll}}"><span>All</span></label>
+          <span>Title Video</span>
+          <span>Quality</span>
+          <span>Subtitle</span>
+          <span>Artwork</span>
+          <span style="text-align: right;">Download</span>
+        </div>
+
+        <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+          <sc-for list="{{skeletons}}" as="sk" hint-placeholder-count="5">
+            <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 180px 132px 76px 92px; gap: 14px; align-items: center; padding: 12px 20px; border-bottom: 1px solid var(--border);">
+              <div class="skel" style="width: 34px; height: 14px;"></div>
+              <div style="display: flex; gap: 12px; align-items: center;"><div class="skel" style="width: 72px; height: 40px;"></div><div class="skel" style="flex: 1; height: 14px;"></div></div>
+              <div class="skel" style="height: 34px;"></div>
+              <div class="skel" style="height: 34px;"></div>
+              <div class="skel" style="width: 18px; height: 18px;"></div>
+              <div class="skel" style="height: 34px;"></div>
+            </div>
+          </sc-for>
+        </sc-if>
+
+        <sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}">
+          <sc-for list="{{rows}}" as="row" hint-placeholder-count="8">
+            <div class="row {{row.selCls}}" style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 180px 132px 76px 92px; gap: 14px; align-items: center; padding: 10px 20px; border-bottom: 1px solid var(--border);">
+              <label style="display: inline-flex; align-items: center; gap: 8px; cursor: pointer; color: var(--muted);">
+                <input type="checkbox" checked="{{row.sel}}" onChange="{{row.toggleSel}}" aria-label="Select {{row.title}}">
+                <span class="mono" style="font-size: 12px;">{{row.num}}</span>
+              </label>
+              <div style="display: flex; align-items: center; gap: 12px; min-width: 0;">
+                <div style="flex: 0 0 auto; position: relative; width: 72px; height: 40px; border-radius: 6px; background: linear-gradient(135deg, {{row.c1}} 0 58%, {{row.c2}} 58% 100%);">
+                  <span class="mono" style="position: absolute; right: 3px; bottom: 3px; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.78); color: #ffffff; font-size: 10px; line-height: 15px;">{{row.durShort}}</span>
+                </div>
+                <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+                  <div style="font-size: 14px; line-height: 1.35;"><span class="mono" style="color: var(--accent-text); font-size: 12.5px;">[{{row.durText}}]</span> {{row.title}}</div>
+                  <div style="display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; color: var(--muted);">
+                    <span>{{row.channel}}</span>
+                    <sc-if value="{{row.hasTrim}}" hint-placeholder-val="{{ false }}">
+                      <span style="display: inline-flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: 600;">
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.1 15.9"></path><path d="M14.5 14.5 20 20"></path><path d="M8.1 8.1 12 12"></path></svg>
+                        <span class="mono">{{row.trimText}}</span>
+                      </span>
+                    </sc-if>
+                  </div>
+                </div>
+              </div>
+              <div>
+                <button class="btn btn-primary" onClick="{{row.openQ}}" aria-haspopup="dialog" style="width: 100%; justify-content: space-between;">
+                  <span>{{row.qLabel}}</span>
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"></path></svg>
+                </button>
+              </div>
+              <div>
+                <button class="btn {{row.subCls}}" onClick="{{row.openS}}" aria-haspopup="dialog" style="width: 100%; justify-content: center;">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M10 9.8a2.4 2.4 0 1 0 0 4.4"></path><path d="M16 9.8a2.4 2.4 0 1 0 0 4.4"></path></svg>
+                  <span>{{row.subLabel}}</span>
+                </button>
+              </div>
+              <div style="display: flex; align-items: center; padding-left: 14px;">
+                <input type="checkbox" checked="{{row.art}}" onChange="{{row.toggleArt}}" aria-label="Embed artwork for {{row.title}}">
+              </div>
+              <div style="display: flex; justify-content: flex-end; gap: 6px;">
+                <button class="icon-btn" onClick="{{row.openT}}" aria-haspopup="dialog" aria-label="Control panel: choose part of {{row.title}}">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h9"></path><path d="M19 7h1"></path><circle cx="16" cy="7" r="2.5"></circle><path d="M4 17h3"></path><path d="M13 17h7"></path><circle cx="10" cy="17" r="2.5"></circle></svg>
+                </button>
+                <sc-if value="{{row.isIdle}}" hint-placeholder-val="{{ true }}">
+                  <button class="icon-btn" onClick="{{row.download}}" aria-label="Download {{row.title}}">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+                  </button>
+                </sc-if>
+                <sc-if value="{{row.isActive}}" hint-placeholder-val="{{ false }}">
+                  <div role="progressbar" aria-valuenow="{{row.pct}}" aria-valuemin="0" aria-valuemax="100" aria-label="Downloading {{row.title}}" style="width: 36px; height: 36px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: conic-gradient(var(--accent) {{row.pct}}%, var(--surface2) 0);">
+                    <span class="mono" style="width: 28px; height: 28px; border-radius: 50%; background: var(--surface); display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 600;">{{row.pct}}</span>
+                  </div>
+                </sc-if>
+                <sc-if value="{{row.isDone}}" hint-placeholder-val="{{ false }}">
+                  <button class="icon-btn" onClick="{{row.download}}" aria-label="Downloaded. Download {{row.title}} again" style="color: var(--success); border-color: var(--success);">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>
+                  </button>
+                </sc-if>
+              </div>
+            </div>
+          </sc-for>
+        </sc-if>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isDlTab}}" hint-placeholder-val="{{ false }}">
+    <div style="padding: 18px 20px 22px; display: flex; flex-direction: column; gap: 12px;">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+        <div>
+          <div style="font-weight: 600; font-size: 15px;">Downloads &amp; history</div>
+          <div style="font-size: 12px; color: var(--muted);">Newest first. History is kept only on this PC.</div>
+        </div>
+        <button class="btn" onClick="{{clearHistory}}" disabled="{{noHistory}}">Clear history</button>
+      </div>
+      <sc-if value="{{noDownloads}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 40px 16px; text-align: center; color: var(--muted); border: 1px dashed var(--border); border-radius: 10px;">Nothing downloaded yet.</div>
+      </sc-if>
+      <sc-for list="{{downloads}}" as="d" hint-placeholder-count="3">
+        <div style="display: grid; grid-template-columns: 72px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface);">
+          <div style="width: 72px; height: 40px; border-radius: 6px; background: linear-gradient(135deg, {{d.c1}} 0 58%, {{d.c2}} 58% 100%);"></div>
+          <div style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+            <div style="font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{d.title}}</div>
+            <div style="font-size: 12px; color: var(--muted);">{{d.desc}}</div>
+            <sc-if value="{{d.isActive}}" hint-placeholder-val="{{ false }}">
+              <div style="height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden;"><div style="height: 100%; width: {{d.pct}}%; background: var(--accent);"></div></div>
+            </sc-if>
+          </div>
+          <div style="display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; color: var(--muted);">
+            <span style="font-weight: 600; color: {{d.statusColor}};">{{d.statusText}}</span>
+            <span>{{d.when}}</span>
+          </div>
+        </div>
+      </sc-for>
+    </div>
+  </sc-if>
+</main>
+
+<sc-if value="{{showBar}}" hint-placeholder-val="{{ true }}">
+  <div style="position: sticky; bottom: 16px; z-index: 20; display: flex; justify-content: flex-end;">
+    <div style="display: flex; align-items: center; gap: 6px; padding: 6px; border-radius: 12px; background: var(--surface); border: 1px solid var(--border); box-shadow: var(--shadow-lg); flex-wrap: wrap;">
+      <span style="height: 36px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 8px; background: #15803d; color: #ffffff; font-size: 13px; font-weight: 600;">Selected {{selCount}} {{selNoun}}.</span>
+      <button class="btn" onClick="{{openBulk}}">Set Quality/Subtitle</button>
+      <button class="btn btn-primary" onClick="{{downloadSelected}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+        <span>Download All</span>
+      </button>
+    </div>
+  </div>
+</sc-if>
+
+</div>
+
+<sc-if value="{{popOpen}}" hint-placeholder-val="{{ false }}">
+  <button aria-label="Close panel" onClick="{{closePop}}" style="position: absolute; inset: 0; z-index: 40; border: 0; padding: 0; margin: 0; background: transparent; cursor: default;"></button>
+  <div class="card" role="dialog" aria-label="{{popTitle}}" style="position: absolute; left: {{popX}}px; top: {{popY}}px; width: 340px; z-index: 41; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-lg);">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+      <div style="min-width: 0;">
+        <div style="font-weight: 600; font-size: 14px;">{{popTitle}}</div>
+        <div style="font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 262px;">{{popSub}}</div>
+      </div>
+      <button class="icon-btn" onClick="{{closePop}}" aria-label="Close" style="width: 30px; height: 30px;">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+      </button>
+    </div>
+
+    <sc-if value="{{isQPop}}" hint-placeholder-val="{{ false }}">
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: var(--surface2);">
+        <button class="seg {{qTabVidCls}}" onClick="{{qTabVideo}}">Video · MP4</button>
+        <button class="seg {{qTabAudCls}}" onClick="{{qTabAudio}}">Audio · MP3</button>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 2px; max-height: 300px; overflow-y: auto;">
+        <sc-for list="{{qOptions}}" as="o" hint-placeholder-count="6">
+          <button class="opt {{o.cls}}" onClick="{{o.pick}}" aria-pressed="{{o.on}}">
+            <span class="radio"></span>
+            <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;">
+              <span style="font-weight: 600;">{{o.label}}</span>
+              <span style="font-size: 12px; color: var(--muted);">{{o.note}}</span>
+            </span>
+            <span class="mono" style="font-size: 12px; color: var(--muted); white-space: nowrap;">{{o.size}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="font-size: 12px; color: var(--muted); line-height: 1.4;">{{qNote}}</div>
+    </sc-if>
+
+    <sc-if value="{{isSPop}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{sNone}}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 18px 12px; text-align: center; font-size: 13px; color: var(--muted); background: var(--surface2); border-radius: 8px;">This video has no subtitles or captions.</div>
+      </sc-if>
+      <sc-if value="{{sHas}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">Language</span>
+          <div style="display: flex; flex-direction: column; gap: 2px; max-height: 176px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: 8px;">
+            <sc-for list="{{sLangs}}" as="l" hint-placeholder-count="4">
+              <button class="opt {{l.cls}}" onClick="{{l.pick}}" aria-pressed="{{l.on}}" style="padding: 6px 8px;">
+                <span class="radio"></span>
+                <span style="flex: 1;">{{l.name}}</span>
+                <span style="font-size: 11px; color: var(--muted);">{{l.meta}}</span>
+              </button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">Type</span>
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: var(--surface2);">
+            <sc-for list="{{sKinds}}" as="k" hint-placeholder-count="3">
+              <button class="seg {{k.cls}}" onClick="{{k.pick}}" disabled="{{k.disabled}}">{{k.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">Format</span>
+          <div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: var(--surface2);">
+            <sc-for list="{{sFormats}}" as="f" hint-placeholder-count="4">
+              <button class="seg {{f.cls}}" onClick="{{f.pick}}">{{f.label}}</button>
+            </sc-for>
+          </div>
+        </div>
+        <button class="btn btn-primary" onClick="{{subsDownload}}" style="width: 100%; height: 40px; justify-content: center;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+          <span>Download now</span>
+        </button>
+      </sc-if>
+    </sc-if>
+
+    <sc-if value="{{isTPop}}" hint-placeholder-val="{{ false }}">
+      <div style="font-size: 12px; color: var(--muted);">Video length <span class="mono" style="color: var(--text); font-weight: 600;">{{tFull}}</span>. Only the part between start and end is downloaded.</div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;">
+        <label style="display: flex; flex-direction: column; gap: 4px;">
+          <span class="lbl">Start (HH:MM:SS)</span>
+          <input class="field mono" value="{{tStart}}" onChange="{{tOnStart}}" placeholder="00:00:00">
+        </label>
+        <label style="display: flex; flex-direction: column; gap: 4px;">
+          <span class="lbl">End (HH:MM:SS)</span>
+          <input class="field mono" value="{{tEnd}}" onChange="{{tOnEnd}}" placeholder="00:00:00">
+        </label>
+      </div>
+      <sc-if value="{{tHasErr}}" hint-placeholder-val="{{ false }}">
+        <div role="alert" style="font-size: 12px; color: var(--danger);">{{tErr}}</div>
+      </sc-if>
+      <sc-if value="{{tNoErr}}" hint-placeholder-val="{{ true }}">
+        <div style="font-size: 12px; color: var(--muted);">Selected length <span class="mono" style="color: var(--text); font-weight: 600;">{{tLen}}</span></div>
+      </sc-if>
+      <div style="display: flex; justify-content: space-between; gap: 8px;">
+        <button class="btn" onClick="{{tReset}}">Reset to full video</button>
+        <button class="btn btn-primary" onClick="{{tApply}}" disabled="{{tHasErr}}">Apply</button>
+      </div>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{modalOpen}}" hint-placeholder-val="{{ false }}">
+  <div style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 72px 16px; overflow-y: auto;">
+    <button aria-label="Close dialog" onClick="{{closeModal}}" style="position: fixed; inset: 0; border: 0; padding: 0; margin: 0; background: rgba(8, 10, 14, 0.5); cursor: default;"></button>
+
+    <sc-if value="{{isBulk}}" hint-placeholder-val="{{ false }}">
+      <div class="card" role="dialog" aria-modal="true" aria-label="Set quality and subtitles" style="position: relative; width: 100%; max-width: 460px; padding: 20px; display: flex; flex-direction: column; gap: 16px; box-shadow: var(--shadow-lg);">
+        <div>
+          <div style="font-weight: 700; font-size: 16px;">Set Quality/Subtitle</div>
+          <div style="font-size: 13px; color: var(--muted);">Applies to the {{selCount}} selected {{selNoun}}.</div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">Download as</span>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: var(--surface2);">
+            <button class="seg {{bulkMp4Cls}}" onClick="{{setBulkMp4}}">Video · MP4</button>
+            <button class="seg {{bulkMp3Cls}}" onClick="{{setBulkMp3}}">Audio · MP3</button>
+          </div>
+        </div>
+        <sc-if value="{{bulkIsMp4}}" hint-placeholder-val="{{ true }}">
+          <label style="display: flex; flex-direction: column; gap: 6px;">
+            <span class="lbl">Video quality</span>
+            <select class="field" value="{{bulkQ}}" onChange="{{onBulkQ}}">
+              <option value="best">Best available</option>
+              <option value="2160">2160p (4K)</option>
+              <option value="1440">1440p (2K)</option>
+              <option value="1080">1080p (Full HD)</option>
+              <option value="720">720p (HD)</option>
+              <option value="480">480p</option>
+              <option value="360">360p</option>
+            </select>
+            <span style="font-size: 12px; color: var(--muted);">If a video doesn’t have this quality, the next one below is used.</span>
+          </label>
+        </sc-if>
+        <sc-if value="{{bulkIsMp3}}" hint-placeholder-val="{{ false }}">
+          <label style="display: flex; flex-direction: column; gap: 6px;">
+            <span class="lbl">MP3 bitrate</span>
+            <select class="field" value="{{bulkAbr}}" onChange="{{onBulkAbr}}">
+              <option value="320">320 kbps</option>
+              <option value="256">256 kbps</option>
+              <option value="192">192 kbps</option>
+              <option value="160">160 kbps</option>
+              <option value="128">128 kbps</option>
+              <option value="96">96 kbps</option>
+              <option value="64">64 kbps</option>
+              <option value="V0">VBR (V0)</option>
+            </select>
+          </label>
+        </sc-if>
+        <label style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">Subtitles</span>
+          <select class="field" value="{{bulkSubs}}" onChange="{{onBulkSubs}}">
+            <option value="none">No subtitles</option>
+            <option value="en">English</option>
+            <option value="es">Spanish</option>
+            <option value="fr">French</option>
+            <option value="hi">Hindi</option>
+            <option value="ur">Urdu</option>
+            <option value="ar">Arabic</option>
+          </select>
+          <span style="font-size: 12px; color: var(--muted);">Videos without that language are left as they are.</span>
+        </label>
+        <div style="display: flex; justify-content: flex-end; gap: 8px;">
+          <button class="btn" onClick="{{closeModal}}">Cancel</button>
+          <button class="btn btn-primary" onClick="{{applyBulk}}">Apply</button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isSettings}}" hint-placeholder-val="{{ false }}">
+      <div class="card" role="dialog" aria-modal="true" aria-label="Settings" style="position: relative; width: 100%; max-width: 520px; padding: 20px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px;">
+          <div style="font-weight: 700; font-size: 16px;">Settings</div>
+          <button class="icon-btn" onClick="{{closeModal}}" aria-label="Close settings" style="width: 30px; height: 30px;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+          </button>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-weight: 600;">Save location</div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: var(--surface2);">
+            <button class="seg {{modeBrowserCls}}" onClick="{{setModeBrowser}}">Running in Chrome</button>
+            <button class="seg {{modeDesktopCls}}" onClick="{{setModeDesktop}}">Running as software</button>
+          </div>
+          <sc-if value="{{modeBrowser}}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; flex-direction: column; gap: 10px; padding: 12px; border-radius: 10px; background: var(--surface2); font-size: 13px;">
+              <div>Chrome decides where each file goes. To be asked every time, turn on <strong>“Ask where to save each file before downloading”</strong> in Chrome › Settings › Downloads.</div>
+              <div><button class="btn" onClick="{{copyChrome}}">Copy chrome://settings/downloads</button></div>
+            </div>
+          </sc-if>
+          <sc-if value="{{modeDesktop}}" hint-placeholder-val="{{ false }}">
+            <div style="display: flex; gap: 8px; align-items: center;">
+              <div class="field mono" style="flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: 0 0 auto;"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path></svg>
+                <span>{{folder}}</span>
+              </div>
+              <button class="btn" onClick="{{pickFolder}}">Change…</button>
+            </div>
+          </sc-if>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <div style="font-weight: 600;">Appearance</div>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px; padding: 4px; border-radius: 9px; background: var(--surface2);">
+            <button class="seg {{themeLightCls}}" onClick="{{setLight}}">Light</button>
+            <button class="seg {{themeDarkCls}}" onClick="{{setDark}}">Dark</button>
+          </div>
+        </div>
+
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+          <div>
+            <div style="font-weight: 600;">Download engine</div>
+            <div style="font-size: 12px; color: var(--muted);">Updates itself every time the app starts.</div>
+          </div>
+          <button class="btn" onClick="{{checkUpdates}}">Check now</button>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end;">
+          <button class="btn btn-primary" onClick="{{closeModal}}">Done</button>
+        </div>
+      </div>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: fixed; left: 24px; bottom: 24px; z-index: 80; max-width: 520px; padding: 10px 16px; border-radius: 10px; background: var(--toast-bg); color: var(--toast-text); font-size: 13px; box-shadow: var(--shadow-lg);">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"$preview":{"width":1440,"height":1100}}'>
+const VIDEOS = [
+  { id: 'v1', title: 'Rainy Window — Lo-fi Beats to Study To', channel: 'Quiet Hours', dur: 240, maxH: 1080, fps60: true, up: 20260912, talk: false, c1: '#34426a', c2: '#e0a46c' },
+  { id: 'v2', title: 'Midnight Tram — Chillhop Mix', channel: 'Quiet Hours', dur: 233, maxH: 1080, fps60: true, up: 20260830, talk: false, c1: '#1f3b3a', c2: '#7fc8a9' },
+  { id: 'v3', title: 'How Jet Engines Actually Work', channel: 'Plain Mechanics', dur: 761, maxH: 2160, fps60: false, up: 20261002, talk: true, c1: '#2b2d42', c2: '#ef8354' },
+  { id: 'v4', title: 'Morning Run — Synthwave Drive', channel: 'Neon Tape', dur: 200, maxH: 1080, fps60: true, up: 20260718, talk: false, c1: '#3d1f4f', c2: '#ff6fa3' },
+  { id: 'v5', title: 'Learn Python Decorators in 9 Minutes', channel: 'Code Desk', dur: 552, maxH: 1080, fps60: false, up: 20261021, talk: true, c1: '#12355b', c2: '#ffd166' },
+  { id: 'v6', title: 'Ocean Drift — Ambient Piano', channel: 'Quiet Hours', dur: 158, maxH: 720, fps60: false, up: 20260605, talk: false, c1: '#0b3c49', c2: '#9ad1d4' },
+  { id: 'v7', title: 'Night Market Street Food Tour', channel: 'Wander Plates', dur: 1085, maxH: 2160, fps60: true, up: 20260927, talk: true, c1: '#4a2c1d', c2: '#f2b134' },
+  { id: 'v8', title: 'Canyon Flight — 4K Drone Footage', channel: 'Skyline Films', dur: 357, maxH: 2160, fps60: true, up: 20260514, talk: false, c1: '#5c3d2e', c2: '#e8c39e' },
+  { id: 'v9', title: 'Paper Planes — Acoustic Session (Live)', channel: 'Room 7 Sessions', dur: 211, maxH: 720, fps60: false, up: 20260409, talk: false, lyrics: true, c1: '#2f3e46', c2: '#cad2c5' },
+  { id: 'v10', title: 'Desk Setup Tour 2026', channel: 'Code Desk', dur: 466, maxH: 1440, fps60: true, up: 20261029, talk: true, c1: '#22223b', c2: '#9a8c98' }
+];
+const TALK_SUBS = [
+  { code: 'en', name: 'English', kinds: ['Uploaded', 'Auto-generated'] },
+  { code: 'es', name: 'Spanish', kinds: ['Uploaded'] },
+  { code: 'fr', name: 'French', kinds: ['Uploaded'] },
+  { code: 'hi', name: 'Hindi', kinds: ['Auto-translated'] },
+  { code: 'ur', name: 'Urdu', kinds: ['Auto-translated'] },
+  { code: 'ar', name: 'Arabic', kinds: ['Auto-translated'] }
+];
+const LYRIC_SUBS = [{ code: 'en', name: 'English', kinds: ['Uploaded'] }];
+const HEIGHTS = [2160, 1440, 1080, 720, 480, 360, 240, 144];
+const BR = { '2160p60': 20, '2160p': 14, '1440p60': 10, '1440p': 7, '1080p60': 4.5, '1080p': 2.8, '720p60': 2.5, '720p': 1.5, '480p': 0.8, '360p': 0.5, '240p': 0.3, '144p': 0.15 };
+const AUD = ['320', '256', '192', '160', '128', '96', '64', 'V0'];
+const AUD_NOTE = { '320': 'Highest bitrate, largest file', '256': 'Very high', '192': 'Best balance of size and sound', '160': 'High', '128': 'Same as YouTube’s source', '96': 'Small file', '64': 'Smallest, fine for speech', 'V0': 'Variable bitrate, about 245 kbps' };
+const SEED = [
+  { key: 'h1', rowId: null, title: 'Desk Setup Tour 2025', desc: 'MP4 · 1080p60 · 212 MB · artwork', progress: 100, status: 'done', when: 'Yesterday, 21:14', c1: '#22223b', c2: '#c9ada7' },
+  { key: 'h2', rowId: null, title: 'Ocean Drift — Ambient Piano', desc: 'MP3 · 192 kbps · 3.6 MB · artwork', progress: 100, status: 'done', when: 'Yesterday, 20:58', c1: '#0b3c49', c2: '#9ad1d4' },
+  { key: 'h3', rowId: null, title: 'Learn Git Rebase in 6 Minutes', desc: 'MP4 · 720p · 18 MB · 00:01:10–00:03:40', progress: 100, status: 'done', when: 'Mon, 18:22', c1: '#12355b', c2: '#8ecae6' }
+];
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function hms(t) { t = Math.max(0, Math.round(t)); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor((t % 3600) / 60)) + ':' + pad(t % 60); }
+function shortDur(t) { const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? h + ':' + pad(m) : String(m)) + ':' + pad(s); }
+function parseHms(str) {
+  const t = String(str || '').trim();
+  if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(t)) return null;
+  const p = t.split(':').map(Number);
+  for (let i = 1; i < p.length; i++) { if (p[i] > 59) return null; }
+  return p.reduce((a, x) => a * 60 + x, 0);
+}
+function subsFor(v) { return v.talk ? TALK_SUBS : (v.lyrics ? LYRIC_SUBS : []); }
+function vOpts(v) {
+  return HEIGHTS.filter(h => h <= v.maxH).map(h => {
+    const hi = v.fps60 && h >= 720;
+    const key = h + 'p' + (hi ? '60' : '');
+    const tier = h >= 2160 ? '4K' : (h === 1440 ? '2K' : (h >= 720 ? 'HD' : 'SD'));
+    return { key: key, h: h, label: key, note: tier + ' · ' + (hi ? '60 fps' : '30 fps') + (h > 1080 ? ' · VP9/AV1' : ' · H.264') };
+  });
+}
+function defQ(v) { const o = vOpts(v); return (o.find(x => x.h <= 1080) || o[0]).key; }
+function clipDur(r) { return r.trim ? r.trim.e - r.trim.s : r.dur; }
+function sizeMB(kind, q, dur) { if (kind === 'mp3') return (q === 'V0' ? 245 : Number(q)) * dur / 8000; return ((BR[q] || 1) + 0.13) * dur / 8; }
+function fmtSize(mb) { if (mb >= 1000) return (mb / 1024).toFixed(2) + ' GB'; if (mb >= 10) return Math.round(mb) + ' MB'; return mb.toFixed(1) + ' MB'; }
+function audLabel(q) { return q === 'V0' ? 'VBR V0' : q + ' kbps'; }
+function qLabel(r) { return r.kind === 'mp3' ? 'MP3 · ' + audLabel(r.q) : 'MP4 · ' + r.q; }
+function makeRows(list) { return list.map((v, i) => Object.assign({}, v, { idx: i, subs: subsFor(v), kind: 'mp4', q: defQ(v), art: true, sel: false, trim: null, subTag: '' })); }
+function detect(text) {
+  const parts = String(text || '').split(/[\s,]+/).filter(Boolean);
+  let pl = 0, vid = 0, bad = 0;
+  parts.forEach(p => {
+    if (/youtube\.com|youtu\.be/.test(p) && /[?&]list=/.test(p)) pl++;
+    else if (/youtube\.com\/(watch\?|shorts\/|live\/)|youtu\.be\//.test(p)) vid++;
+    else bad++;
+  });
+  return { pl: pl, vid: vid, bad: bad, total: parts.length };
+}
+function detectText(d) {
+  if (!d.total) return 'Paste a link to start';
+  const out = [];
+  if (d.pl) out.push(d.pl + (d.pl === 1 ? ' playlist' : ' playlists'));
+  if (d.vid) out.push(d.vid + (d.vid === 1 ? ' video link' : ' video links'));
+  if (d.bad) out.push(d.bad + ' not recognised');
+  return 'Detected: ' + out.join(' · ');
+}
+function sortRows(rows, order) {
+  const a = rows.slice();
+  if (order === 'date') a.sort((x, y) => y.up - x.up);
+  else if (order === 'title') a.sort((x, y) => x.title.localeCompare(y.title));
+  else if (order === 'duration') a.sort((x, y) => x.dur - y.dur);
+  else a.sort((x, y) => x.idx - y.idx);
+  return a;
+}
+function dlDesc(r) { return qLabel(r) + ' · ' + fmtSize(sizeMB(r.kind, r.q, clipDur(r))) + (r.trim ? ' · ' + hms(r.trim.s) + '–' + hms(r.trim.e) : '') + (r.art ? ' · artwork' : ''); }
+
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    const props = args[0] || {};
+    const rows = makeRows(VIDEOS);
+    rows[1].trim = { s: 30, e: 105 };
+    rows[2].sel = true; rows[3].sel = true; rows[4].sel = true;
+    rows[2].subTag = 'EN';
+    rows[5].kind = 'mp3'; rows[5].q = '192';
+    this.state = {
+      theme: props.theme === 'dark' ? 'dark' : 'light',
+      tab: 'videos',
+      input: 'https://www.youtube.com/playlist?list=PLdemo42StudyMix',
+      loading: false,
+      order: 'playlist',
+      rows: rows,
+      lastSel: null,
+      pop: null,
+      qTab: 'mp4',
+      subDraft: null,
+      trimDraft: null,
+      modal: null,
+      bulk: { kind: 'mp4', q: '1080', abr: '192', subs: 'none' },
+      mode: 'browser',
+      folder: 'C:\\Users\\You\\Downloads\\YT Downloader',
+      downloads: SEED.slice(),
+      toast: ''
+    };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 450); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.toastT); clearTimeout(this.fetchT); }
+  componentDidUpdate(prev) {
+    const t = this.props.theme;
+    if (prev && prev.theme !== t && (t === 'light' || t === 'dark')) this.setState({ theme: t });
+  }
+  tick() {
+    if (!this.state.downloads.some(d => d.status === 'active')) return;
+    this.setState(s => ({ downloads: s.downloads.map(d => {
+      if (d.status !== 'active') return d;
+      const p = d.progress + 3 + Math.random() * 8;
+      return p >= 100 ? Object.assign({}, d, { progress: 100, status: 'done', when: 'Just now' }) : Object.assign({}, d, { progress: p });
+    }) }));
+  }
+  showToast(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this.toastT);
+    this.toastT = setTimeout(() => this.setState({ toast: '' }), 3600);
+  }
+  patchRow(id, patch) { this.setState(s => ({ rows: s.rows.map(r => r.id === id ? Object.assign({}, r, patch) : r) })); }
+  toggleSel(id, e, sorted) {
+    const shift = !!(e && e.nativeEvent && e.nativeEvent.shiftKey);
+    const s = this.state;
+    const cur = s.rows.find(r => r.id === id);
+    const target = !(cur && cur.sel);
+    let ids = [id];
+    if (shift && s.lastSel) {
+      const a = sorted.findIndex(r => r.id === s.lastSel), b = sorted.findIndex(r => r.id === id);
+      if (a >= 0 && b >= 0) ids = sorted.slice(Math.min(a, b), Math.max(a, b) + 1).map(r => r.id);
+    }
+    this.setState({ rows: s.rows.map(r => ids.indexOf(r.id) >= 0 ? Object.assign({}, r, { sel: target }) : r), lastSel: id });
+  }
+  toggleAll() {
+    const all = this.state.rows.length > 0 && this.state.rows.every(r => r.sel);
+    this.setState(s => ({ rows: s.rows.map(r => Object.assign({}, r, { sel: !all })), lastSel: null }));
+  }
+  openPop(type, r, e) {
+    const btn = e && e.currentTarget;
+    const root = btn && btn.closest ? btn.closest('[data-root]') : null;
+    const W = 340;
+    let x = 24, y = 160;
+    if (btn && root) {
+      const b = btn.getBoundingClientRect(), o = root.getBoundingClientRect();
+      x = b.left - o.left;
+      if (x + W > o.width - 12) x = b.right - o.left - W;
+      x = Math.max(12, x);
+      y = b.bottom - o.top + 8;
+    }
+    const st = { pop: { type: type, id: r.id, x: Math.round(x), y: Math.round(y) } };
+    if (type === 'quality') st.qTab = r.kind;
+    if (type === 'subs') { const l = r.subs[0]; st.subDraft = { lang: l ? l.code : '', kind: l ? l.kinds[0] : '', fmt: 'srt' }; }
+    if (type === 'trim') st.trimDraft = { start: hms(r.trim ? r.trim.s : 0), end: hms(r.trim ? r.trim.e : r.dur) };
+    this.setState(st);
+  }
+  startDownloads(ids) {
+    if (!ids.length) return;
+    const now = Date.now();
+    this.setState(s => {
+      const add = ids.map((id, i) => {
+        const r = s.rows.find(x => x.id === id);
+        return { key: 'd' + now + '-' + i, rowId: id, title: r.title, desc: dlDesc(r), progress: 0, status: 'active', when: 'Now', c1: r.c1, c2: r.c2 };
+      });
+      return { downloads: add.concat(s.downloads) };
+    });
+    const where = this.state.mode === 'browser' ? 'Chrome will ask where to save it when it’s ready.' : 'Saving to ' + this.state.folder;
+    this.showToast((ids.length === 1 ? 'Download started. ' : ids.length + ' downloads started. ') + where);
+  }
+  doFetch() {
+    const det = detect(this.state.input);
+    if (det.pl + det.vid === 0) { this.showToast('Paste a YouTube video or playlist link first.'); return; }
+    this.setState({ loading: true, pop: null });
+    clearTimeout(this.fetchT);
+    this.fetchT = setTimeout(() => {
+      const n = det.pl > 0 ? VIDEOS.length : Math.min(det.vid, VIDEOS.length);
+      this.setState({ loading: false, rows: makeRows(VIDEOS.slice(0, n)), lastSel: null });
+      this.showToast('Found ' + n + (n === 1 ? ' video.' : ' videos.'));
+    }, 1100);
+  }
+  subsDownload() {
+    const s = this.state;
+    const pr = s.pop ? s.rows.find(r => r.id === s.pop.id) : null;
+    if (!pr) return;
+    const d = s.subDraft || {};
+    const cur = pr.subs.find(l => l.code === d.lang) || pr.subs[0];
+    if (!cur) return;
+    const kind = cur.kinds.indexOf(d.kind) >= 0 ? d.kind : cur.kinds[0];
+    const fmt = d.fmt || 'srt';
+    const entry = { key: 's' + Date.now(), rowId: null, title: pr.title + ' — ' + cur.name + ' subtitles', desc: kind + ' · .' + fmt + ' file', progress: 100, status: 'done', when: 'Just now', c1: pr.c1, c2: pr.c2 };
+    this.setState({ pop: null, downloads: [entry].concat(s.downloads), rows: s.rows.map(r => r.id === pr.id ? Object.assign({}, r, { subTag: cur.code.toUpperCase() + ' ✓' }) : r) });
+    this.showToast(cur.name + ' subtitles saved as .' + fmt + '.');
+  }
+  trimApply() {
+    const s = this.state;
+    const pr = s.pop ? s.rows.find(r => r.id === s.pop.id) : null;
+    if (!pr || !s.trimDraft) return;
+    const a = parseHms(s.trimDraft.start), b = parseHms(s.trimDraft.end);
+    if (a === null || b === null || b > pr.dur || b <= a) return;
+    const full = a === 0 && b === pr.dur;
+    this.setState({ pop: null, rows: s.rows.map(r => r.id === pr.id ? Object.assign({}, r, { trim: full ? null : { s: a, e: b } }) : r) });
+    this.showToast(full ? 'The full video will be downloaded.' : 'Only ' + hms(a) + ' → ' + hms(b) + ' will be downloaded.');
+  }
+  trimReset() {
+    const s = this.state;
+    if (!s.pop) return;
+    const id = s.pop.id;
+    this.setState({ pop: null, rows: s.rows.map(r => r.id === id ? Object.assign({}, r, { trim: null }) : r) });
+    this.showToast('Trim removed. The full video will be downloaded.');
+  }
+  applyBulk() {
+    const b = this.state.bulk;
+    const n = this.state.rows.filter(r => r.sel).length;
+    this.setState(s => ({ modal: null, rows: s.rows.map(r => {
+      if (!r.sel) return r;
+      const patch = {};
+      if (b.kind === 'mp3') { patch.kind = 'mp3'; patch.q = b.abr; }
+      else {
+        const opts = vOpts(r);
+        const want = b.q === 'best' ? opts[0] : (opts.find(o => o.h <= Number(b.q)) || opts[opts.length - 1]);
+        patch.kind = 'mp4'; patch.q = want.key;
+      }
+      if (b.subs !== 'none' && r.subs.some(l => l.code === b.subs)) patch.subTag = b.subs.toUpperCase();
+      return Object.assign({}, r, patch);
+    }) }));
+    this.showToast('Updated ' + n + (n === 1 ? ' video.' : ' videos.'));
+  }
+  pickFolder() {
+    const next = this.state.folder.indexOf('D:\\') === 0 ? 'C:\\Users\\You\\Downloads\\YT Downloader' : 'D:\\Media\\YouTube';
+    this.setState({ folder: next });
+    this.showToast('Download folder changed to ' + next);
+  }
+  copyChrome() {
+    try { if (navigator.clipboard) navigator.clipboard.writeText('chrome://settings/downloads'); } catch (err) {}
+    this.showToast('Copied. Paste it into Chrome’s address bar.');
+  }
+  renderVals() {
+    const s = this.state;
+    const isLight = s.theme !== 'dark';
+    const sorted = sortRows(s.rows, s.order);
+    const latest = {};
+    s.downloads.forEach(d => { if (d.rowId && !latest[d.rowId]) latest[d.rowId] = d; });
+    const rows = sorted.map((r, i) => {
+      const d = latest[r.id];
+      const active = !!d && d.status === 'active';
+      const done = !!d && d.status === 'done';
+      return {
+        id: r.id, title: r.title, channel: r.channel, c1: r.c1, c2: r.c2,
+        num: i + 1, durText: hms(r.dur), durShort: shortDur(r.dur),
+        sel: r.sel, selCls: r.sel ? 'is-sel' : '', art: r.art,
+        hasTrim: !!r.trim, trimText: r.trim ? hms(r.trim.s) + ' → ' + hms(r.trim.e) : '',
+        qLabel: qLabel(r), subLabel: r.subTag || 'Subtitles', subCls: r.subTag ? 'is-set' : '',
+        isIdle: !active && !done, isActive: active, isDone: done, pct: d ? Math.round(d.progress) : 0,
+        toggleSel: (e) => this.toggleSel(r.id, e, sorted),
+        toggleArt: () => this.patchRow(r.id, { art: !r.art }),
+        openQ: (e) => this.openPop('quality', r, e),
+        openS: (e) => this.openPop('subs', r, e),
+        openT: (e) => this.openPop('trim', r, e),
+        download: () => this.startDownloads([r.id])
+      };
+    });
+    const selCount = s.rows.filter(r => r.sel).length;
+    const det = detect(s.input);
+    const inputRows = Math.min(4, Math.max(1, String(s.input).split('\n').length));
+
+    const pop = s.pop;
+    const pr = pop ? s.rows.find(r => r.id === pop.id) : null;
+    let popTitle = '';
+    let qOptions = [], qIsVideo = false, qNote = '';
+    let sLangs = [], sKinds = [], sFormats = [], sNone = false, sHas = false;
+    let tFull = '', tStart = '', tEnd = '', tErr = '', tLen = '';
+    if (pr && pop.type === 'quality') {
+      popTitle = 'Quality';
+      const dur = clipDur(pr);
+      qIsVideo = s.qTab === 'mp4';
+      if (qIsVideo) {
+        qOptions = vOpts(pr).map(o => {
+          const on = pr.kind === 'mp4' && pr.q === o.key;
+          return { label: o.label, note: o.note, size: '≈ ' + fmtSize(sizeMB('mp4', o.key, dur)), on: on, cls: on ? 'on' : '', pick: () => { this.patchRow(pr.id, { kind: 'mp4', q: o.key }); this.setState({ pop: null }); } };
+        });
+        qNote = 'Sizes are estimates' + (pr.trim ? ' for the trimmed part.' : '.') + ' Above 1080p YouTube only offers VP9/AV1 video.';
+      } else {
+        qOptions = AUD.map(a => {
+          const on = pr.kind === 'mp3' && pr.q === a;
+          return { label: a === 'V0' ? 'VBR (V0)' : a + ' kbps', note: AUD_NOTE[a], size: '≈ ' + fmtSize(sizeMB('mp3', a, dur)), on: on, cls: on ? 'on' : '', pick: () => { this.patchRow(pr.id, { kind: 'mp3', q: a }); this.setState({ pop: null }); } };
+        });
+        qNote = 'YouTube’s original audio is about 130 kbps. Higher MP3 bitrates make bigger files, not better sound.';
+      }
+    }
+    if (pr && pop.type === 'subs') {
+      popTitle = 'Subtitles';
+      const d = s.subDraft || {};
+      const cur = pr.subs.find(l => l.code === d.lang) || pr.subs[0];
+      sNone = !cur; sHas = !!cur;
+      if (cur) {
+        const kind = cur.kinds.indexOf(d.kind) >= 0 ? d.kind : cur.kinds[0];
+        sLangs = pr.subs.map(l => {
+          const on = l.code === cur.code;
+          return { name: l.name, meta: l.kinds.join(' · '), on: on, cls: on ? 'on' : '', pick: () => this.setState({ subDraft: Object.assign({}, d, { lang: l.code, kind: l.kinds[0] }) }) };
+        });
+        sKinds = ['Uploaded', 'Auto-generated', 'Auto-translated'].map(k => {
+          const avail = cur.kinds.indexOf(k) >= 0;
+          const on = k === kind;
+          return { label: k, disabled: !avail, on: on, cls: on ? 'on' : '', pick: () => this.setState({ subDraft: Object.assign({}, d, { lang: cur.code, kind: k }) }) };
+        });
+        sFormats = ['srt', 'vtt', 'ass', 'lrc'].map(f => {
+          const on = (d.fmt || 'srt') === f;
+          return { label: f.toUpperCase(), on: on, cls: on ? 'on' : '', pick: () => this.setState({ subDraft: Object.assign({}, d, { fmt: f }) }) };
+        });
+      }
+    }
+    if (pr && pop.type === 'trim') {
+      popTitle = 'Control panel · Trim';
+      const d = s.trimDraft || { start: '', end: '' };
+      tFull = hms(pr.dur); tStart = d.start; tEnd = d.end;
+      const a = parseHms(d.start), b = parseHms(d.end);
+      if (a === null || b === null) tErr = 'Use the format HH:MM:SS, for example 00:01:30.';
+      else if (b > pr.dur) tErr = 'End is after the video ends (' + hms(pr.dur) + ').';
+      else if (b <= a) tErr = 'End must be after start.';
+      else tLen = hms(b - a);
+    }
+
+    const downloads = s.downloads.map(d => ({
+      key: d.key, title: d.title, desc: d.desc, when: d.when, c1: d.c1, c2: d.c2,
+      isActive: d.status === 'active', pct: Math.round(d.progress),
+      statusText: d.status === 'active' ? 'Downloading ' + Math.round(d.progress) + '%' : 'Saved',
+      statusColor: d.status === 'active' ? 'var(--accent-text)' : 'var(--success)'
+    }));
+    const bulk = s.bulk;
+    const setBulk = (patch) => this.setState(st => ({ bulk: Object.assign({}, st.bulk, patch) }));
+
+    return {
+      theme: s.theme, isLight: isLight, isDark: !isLight,
+      themeLabel: isLight ? 'Dark mode' : 'Light mode', otherTheme: isLight ? 'dark' : 'light',
+      toggleTheme: () => this.setState({ theme: isLight ? 'dark' : 'light' }),
+      openSettings: () => this.setState({ modal: 'settings', pop: null }),
+      isVideosTab: s.tab === 'videos', isDlTab: s.tab === 'downloads',
+      tabVideosCls: s.tab === 'videos' ? 'on' : '', tabDlCls: s.tab === 'downloads' ? 'on' : '',
+      showVideos: () => this.setState({ tab: 'videos', pop: null }),
+      showDownloads: () => this.setState({ tab: 'downloads', pop: null }),
+      rowCount: s.rows.length, dlCount: s.downloads.length,
+      input: s.input, inputRows: inputRows,
+      onInput: (e) => { const v = e.target.value; this.setState({ input: v }); },
+      doFetch: () => this.doFetch(),
+      loading: s.loading, notLoading: !s.loading, fetchLabel: s.loading ? 'Fetching…' : 'Fetch videos',
+      order: s.order, onOrder: (e) => { const v = e.target.value; this.setState({ order: v, pop: null }); },
+      detectText: detectText(det),
+      allSel: s.rows.length > 0 && selCount === s.rows.length,
+      toggleAll: () => this.toggleAll(),
+      skeletons: [1, 2, 3, 4, 5].map(n => ({ n: n })),
+      rows: rows,
+      showBar: s.tab === 'videos' && selCount > 0 && !s.loading,
+      selCount: selCount, selNoun: selCount === 1 ? 'video' : 'videos',
+      openBulk: () => this.setState({ modal: 'bulk', pop: null }),
+      downloadSelected: () => this.startDownloads(s.rows.filter(r => r.sel).map(r => r.id)),
+      downloads: downloads, noDownloads: s.downloads.length === 0,
+      noHistory: !s.downloads.some(d => d.status === 'done'),
+      clearHistory: () => this.setState(st => ({ downloads: st.downloads.filter(d => d.status !== 'done') })),
+      popOpen: !!pr, closePop: () => this.setState({ pop: null }),
+      popX: pop ? pop.x : 0, popY: pop ? pop.y : 0, popTitle: popTitle, popSub: pr ? pr.title : '',
+      isQPop: !!pr && pop.type === 'quality', isSPop: !!pr && pop.type === 'subs', isTPop: !!pr && pop.type === 'trim',
+      qTabVidCls: s.qTab === 'mp4' ? 'on' : '', qTabAudCls: s.qTab === 'mp3' ? 'on' : '',
+      qTabVideo: () => this.setState({ qTab: 'mp4' }), qTabAudio: () => this.setState({ qTab: 'mp3' }),
+      qOptions: qOptions, qNote: qNote,
+      sNone: sNone, sHas: sHas, sLangs: sLangs, sKinds: sKinds, sFormats: sFormats,
+      subsDownload: () => this.subsDownload(),
+      tFull: tFull, tStart: tStart, tEnd: tEnd, tErr: tErr, tLen: tLen, tHasErr: !!tErr, tNoErr: !tErr,
+      tOnStart: (e) => { const v = e.target.value; this.setState(st => ({ trimDraft: Object.assign({}, st.trimDraft, { start: v }) })); },
+      tOnEnd: (e) => { const v = e.target.value; this.setState(st => ({ trimDraft: Object.assign({}, st.trimDraft, { end: v }) })); },
+      tReset: () => this.trimReset(), tApply: () => this.trimApply(),
+      modalOpen: !!s.modal, isBulk: s.modal === 'bulk', isSettings: s.modal === 'settings',
+      closeModal: () => this.setState({ modal: null }),
+      bulkMp4Cls: bulk.kind === 'mp4' ? 'on' : '', bulkMp3Cls: bulk.kind === 'mp3' ? 'on' : '',
+      setBulkMp4: () => setBulk({ kind: 'mp4' }), setBulkMp3: () => setBulk({ kind: 'mp3' }),
+      bulkIsMp4: bulk.kind === 'mp4', bulkIsMp3: bulk.kind === 'mp3',
+      bulkQ: bulk.q, bulkAbr: bulk.abr, bulkSubs: bulk.subs,
+      onBulkQ: (e) => setBulk({ q: e.target.value }),
+      onBulkAbr: (e) => setBulk({ abr: e.target.value }),
+      onBulkSubs: (e) => setBulk({ subs: e.target.value }),
+      applyBulk: () => this.applyBulk(),
+      modeBrowser: s.mode === 'browser', modeDesktop: s.mode === 'desktop',
+      modeBrowserCls: s.mode === 'browser' ? 'on' : '', modeDesktopCls: s.mode === 'desktop' ? 'on' : '',
+      setModeBrowser: () => this.setState({ mode: 'browser' }), setModeDesktop: () => this.setState({ mode: 'desktop' }),
+      folder: s.folder, pickFolder: () => this.pickFolder(), copyChrome: () => this.copyChrome(),
+      themeLightCls: isLight ? 'on' : '', themeDarkCls: isLight ? '' : 'on',
+      setLight: () => this.setState({ theme: 'light' }), setDark: () => this.setState({ theme: 'dark' }),
+      checkUpdates: () => this.showToast('Checked just now: the download engine is up to date.'),
+      hasToast: !!s.toast, toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

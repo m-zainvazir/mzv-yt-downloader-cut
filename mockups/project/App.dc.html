@@ -1,0 +1,1847 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MZV YT Downloader · Table + Studio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@500;600&amp;family=Roboto:wght@400;500;700&amp;family=Open+Sans:wght@400;600;700&amp;family=Nunito:wght@400;600;700&amp;family=Source+Sans+3:wght@400;600;700&amp;display=swap">
+<style>
+body{margin:0}
+.app{--bg:#f4f5f7;--surface:#ffffff;--surface2:#f0f1f4;--hover:#f8f9fb;--border:#e2e4ea;--border-strong:#c4c8d2;--text:#15171c;--muted:#5a5f6b;--success:#157347;--success-soft:#e7f5ee;--warn:#8a5300;--warn-soft:#fdf3e2;--danger:#b42318;--toast-bg:#15171c;--toast-text:#fafafa;--shadow:0 1px 2px rgba(20,20,40,.05),0 1px 3px rgba(20,20,40,.07);--shadow-lg:0 16px 40px rgba(20,20,40,.16),0 2px 8px rgba(20,20,40,.08);--accent:#5746d6;--accent-hover:#4836c2;--accent-ink:#ffffff;--accent-text:#4b3bc8;--accent-soft:#efedfd;--sel:#f4f2ff}
+.app[data-theme="dark"]{--bg:#0b0c10;--surface:#14151a;--surface2:#1c1d24;--hover:#18191f;--border:#2a2b34;--border-strong:#3e404c;--text:#ecedf1;--muted:#a2a4b2;--success:#4fd18b;--success-soft:#123224;--warn:#f2b45a;--warn-soft:#33260f;--danger:#ff8f80;--toast-bg:#ecedf1;--toast-text:#0b0c10;--shadow:0 1px 2px rgba(0,0,0,.5);--shadow-lg:0 18px 44px rgba(0,0,0,.6);--accent:#6352e8;--accent-hover:#7262f0;--accent-ink:#ffffff;--accent-text:#b4aaff;--accent-soft:#231e47;--sel:#1b1836}
+.app[data-palette="blue"]{--accent:#2563eb;--accent-hover:#1d4ed8;--accent-ink:#ffffff;--accent-text:#1d4ed8;--accent-soft:#e7efff;--sel:#eef4ff}
+.app[data-palette="blue"][data-theme="dark"]{--accent:#2f6df0;--accent-hover:#4a82f4;--accent-ink:#ffffff;--accent-text:#8ab4ff;--accent-soft:#18264a;--sel:#16223d}
+.app[data-palette="teal"]{--accent:#0f766e;--accent-hover:#0d625b;--accent-ink:#ffffff;--accent-text:#0f766e;--accent-soft:#e0f2f0;--sel:#e9f6f4}
+.app[data-palette="teal"][data-theme="dark"]{--accent:#2dd4bf;--accent-hover:#5eead4;--accent-ink:#04211d;--accent-text:#5eead4;--accent-soft:rgba(45,212,191,.12);--sel:#12282a}
+.app *{box-sizing:border-box}
+.app button{font:inherit;cursor:pointer}
+.app button:disabled{opacity:.42;cursor:not-allowed}
+.app button:focus-visible,.app input:focus-visible,.app textarea:focus-visible,.app select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;height:36px;padding:0 14px;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-weight:500;font-size:13px;white-space:nowrap}
+.app .btn:hover{border-color:var(--border-strong);background:var(--surface2)}
+.app .btn.sm{height:30px;padding:0 10px;font-size:12px}
+.app .btn.lg{height:44px;padding:0 22px;font-size:14px}
+.app .btn-primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+.app .btn-primary:hover{background:var(--accent-hover);border-color:var(--accent-hover)}
+.app .icon-btn{width:36px;height:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;border-radius:9px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.app .icon-btn:hover{background:var(--surface2);border-color:var(--border-strong)}
+.app .field{height:36px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);padding:0 10px;font:inherit;font-size:13px}
+.app textarea.field{height:auto;min-height:40px;padding:9px 12px;resize:none;line-height:20px}
+.app .field::placeholder{color:var(--muted)}
+.app .card{background:var(--surface);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow)}
+.app .row:hover{background:var(--hover)}
+.app .row.is-sel{background:var(--sel)}
+.app .segbar{display:inline-grid;gap:3px;padding:3px;border-radius:9px;background:var(--surface2);border:1px solid var(--border)}
+.app .seg{height:28px;border:0;border-radius:6px;background:transparent;color:var(--muted);font-size:12px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:0 10px;white-space:nowrap}
+.app .seg.on{background:var(--surface);color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.app .seg.big{height:32px;padding:0 14px;font-size:13px}
+.app .seg.big.on{background:var(--accent);color:var(--accent-ink)}
+.app .mini-seg{display:inline-grid;grid-template-columns:repeat(2,minmax(0,auto));gap:2px;padding:2px;border-radius:8px;background:var(--surface);flex:0 0 auto}
+.app .mini-seg .seg{height:24px;font-size:11px;padding:0 8px}
+.app .mini-seg .seg.on{background:var(--accent);color:var(--accent-ink)}
+.app .pick{display:inline-flex;align-items:center;justify-content:space-between;gap:6px;height:32px;padding:0 10px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:12.5px;font-weight:600;min-width:0;text-align:left}
+.app .pick span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app .pick:hover{border-color:var(--border-strong)}
+.app .pick.is-on{border-color:var(--accent);background:var(--accent-soft)}
+.app .chip{display:inline-flex;align-items:center;gap:8px;min-height:34px;padding:3px 4px 3px 10px;border-radius:17px;border:1px solid var(--border);background:var(--surface2);font-size:12px;max-width:100%}
+.app .chip.bad{border-color:var(--danger);color:var(--danger)}
+.app .chip.warn{border-color:var(--warn)}
+.app .chip-x{width:26px;height:26px;border-radius:13px;border:0;background:transparent;color:var(--muted);display:inline-flex;align-items:center;justify-content:center;padding:0;flex:0 0 auto}
+.app .chip-x:hover{background:var(--border)}
+.app .tag{display:inline-flex;align-items:center;gap:4px;height:22px;padding:0 8px;border-radius:6px;font-size:11.5px;font-weight:600;background:var(--surface2);color:var(--muted);white-space:nowrap}
+.app .tag.warn{background:var(--warn-soft);color:var(--warn)}
+.app .tag.accent{background:var(--accent-soft);color:var(--accent-text);padding:0 2px 0 8px}
+.app .tag.ok{background:var(--success-soft);color:var(--success)}
+.app .tag-btn{border:0;background:transparent;color:inherit;font:inherit;padding:0;cursor:pointer}
+.app .tag-x{width:18px;height:18px;border:0;border-radius:4px;background:transparent;color:inherit;display:inline-flex;align-items:center;justify-content:center;padding:0}
+.app .switch{position:relative;flex:0 0 auto;width:38px;height:22px;border-radius:11px;border:0;padding:0;background:var(--border-strong)}
+.app .switch .knob{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#ffffff;box-shadow:0 1px 2px rgba(0,0,0,.25);transition:left .15s}
+.app .switch.on{background:var(--accent)}
+.app .switch.on .knob{left:19px}
+.app .switch.sm{width:30px;height:18px;border-radius:9px}
+.app .switch.sm .knob{top:3px;left:3px;width:12px;height:12px}
+.app .switch.sm.on .knob{left:15px}
+.app .opt{display:flex;align-items:center;gap:10px;width:100%;padding:8px 10px;border:0;border-radius:8px;background:transparent;color:var(--text);text-align:left;font-size:13px}
+.app .opt:hover{background:var(--surface2)}
+.app .opt.on{background:var(--accent-soft)}
+.app .radio{flex:0 0 auto;width:16px;height:16px;margin-top:2px;border-radius:50%;border:2px solid var(--border-strong)}
+.app .choice{display:flex;gap:10px;align-items:flex-start;width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);color:var(--text);text-align:left}
+.app .choice.on{border-color:var(--accent);background:var(--accent-soft)}
+.app .choice.on .radio{border:5px solid var(--accent)}
+.app .lbl{font-size:12px;font-weight:600;color:var(--muted)}
+.app .note{font-size:12px;color:var(--muted);line-height:1.45}
+.app .h{font-weight:600;font-size:14px}
+.app .mono{font-family:'JetBrains Mono',ui-monospace,Consolas,monospace}
+.app .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.app input[type=checkbox]{width:16px;height:16px;margin:0;accent-color:var(--accent);cursor:pointer}
+.app .qhead{padding:10px 10px 4px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.app .qrow{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:32px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--text);font-size:13px;text-align:left}
+.app .qrow:hover:not(:disabled){background:var(--surface2)}
+.app .qrow.on{background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+.app .qrow:disabled{opacity:.45}
+.app .qsize{font-size:11.5px;color:var(--muted);font-weight:500;white-space:nowrap}
+.app .qrow.on .qsize{color:var(--accent-text)}
+.app .sw{width:20px;height:20px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--border-strong);padding:0}
+.app .sw.on{box-shadow:0 0 0 2px var(--text)}
+.app .strip{position:relative;height:44px}
+.app .strip input[type=range]{position:absolute;left:0;top:0;width:100%;height:44px;margin:0;background:none;pointer-events:none;-webkit-appearance:none;appearance:none}
+.app .strip input[type=range]::-webkit-slider-runnable-track{background:none;height:44px}
+.app .strip input[type=range]::-webkit-slider-thumb{pointer-events:auto;-webkit-appearance:none;width:12px;height:44px;border-radius:4px;background:var(--accent);cursor:ew-resize;border:0}
+.app .strip input[type=range]::-moz-range-thumb{pointer-events:auto;width:12px;height:44px;border-radius:4px;background:var(--accent);cursor:ew-resize;border:0}
+.app .scrub{width:100%;margin:0;accent-color:var(--accent)}
+.app .play{width:60px;height:60px;border-radius:50%;border:0;background:rgba(0,0,0,.55);color:#ffffff;display:inline-flex;align-items:center;justify-content:center}
+.app .play:hover{background:rgba(0,0,0,.72)}
+.app .lrow{display:grid;grid-template-columns:20px minmax(0,1fr);gap:10px;align-items:center;padding:6px 8px;border-radius:10px}
+.app .lrow:hover{background:var(--surface2)}
+.app .lrow.is-checked{background:var(--surface2)}
+.app .lrow.is-focus{background:var(--sel);box-shadow:inset 0 0 0 1px var(--accent)}
+.app .lrow-btn{display:grid;grid-template-columns:84px minmax(0,1fr);gap:10px;align-items:center;padding:0;border:0;background:transparent;color:inherit;text-align:left;width:100%;min-width:0}
+.app .mini{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:5px;background:var(--surface);border:1px solid var(--border);font-size:11px;font-weight:600;color:var(--text);white-space:nowrap}
+.app .lchip{height:30px;padding:0 12px;border-radius:15px;border:1px solid var(--border);background:var(--surface2);color:var(--text);font-size:12.5px;display:inline-flex;align-items:center;gap:6px}
+.app .lchip:hover{border-color:var(--border-strong)}
+.app .lchip.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent-text);font-weight:600}
+.app .sec{display:flex;flex-direction:column;gap:12px;padding-top:18px;border-top:1px solid var(--border)}
+.app .link{border:0;background:transparent;color:var(--accent-text);font-size:12.5px;font-weight:600;padding:0;text-decoration:underline;text-underline-offset:2px}
+.app .count{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:var(--accent);color:var(--accent-ink);font-size:11px;font-weight:700}
+.app .dot{width:8px;height:8px;border-radius:50%;background:var(--success)}
+.app .srow{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.app .box{padding:12px;border-radius:10px;background:var(--surface2)}
+@keyframes mzvpulse{0%{opacity:.5}50%{opacity:1}100%{opacity:.5}}
+.app .skel{background:var(--surface2);border-radius:6px;animation:mzvpulse 1.2s ease-in-out infinite}
+</style>
+</helmet>
+<div data-root="1" class="app" data-theme="{{theme}}" data-palette="{{palette}}" style="position: relative; min-height: 1300px; background: var(--bg); color: var(--text); font-family: {{fontCss}}; font-size: {{fontPx}}px; line-height: 1.45;">
+
+<header style="position: sticky; top: 0; z-index: 30; background: var(--surface); border-bottom: 1px solid var(--border);">
+  <div style="max-width: 1320px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 10px 18px; flex-wrap: wrap;">
+    <div style="display: flex; align-items: center; gap: 10px;">
+      <span aria-hidden="true" style="width: 36px; height: 36px; border-radius: 10px; background: var(--accent); color: var(--accent-ink); display: inline-flex; align-items: center; justify-content: center; font-weight: 800; font-size: 11px; letter-spacing: 0.04em;">MZV</span>
+      <span style="font-weight: 700; font-size: 16px; white-space: nowrap;">{{appName}}</span>
+    </div>
+    <div role="group" aria-label="Layout" class="segbar" style="grid-template-columns: repeat(2, auto);">
+      <button class="seg big {{tableCls}}" onClick="{{setTable}}" aria-pressed="{{isTable}}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M3 9.5h18M3 15h18M9 4v16"></path></svg>
+        <span>Table</span>
+      </button>
+      <button class="seg big {{studioCls}}" onClick="{{setStudio}}" aria-pressed="{{isStudio}}">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><path d="M10 4v16"></path><path d="M13.5 9h4M13.5 13h4"></path></svg>
+        <span>Studio</span>
+      </button>
+    </div>
+    <span class="note" style="max-width: 280px;">Try both. Your list, ticks and settings stay put when you switch.</span>
+    <div style="margin-left: auto; display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <div role="group" aria-label="Colour" style="display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 10px; border: 1px solid var(--border); border-radius: 9px;">
+        <sc-for list="{{palettes}}" as="p" hint-placeholder-count="3">
+          <button class="sw {{p.cls}}" onClick="{{p.pick}}" aria-pressed="{{p.on}}" aria-label="{{p.label}} colours" title="{{p.label}}" style="background: {{p.sw}};"></button>
+        </sc-for>
+      </div>
+      <button class="btn" onClick="{{openDrawer}}">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+        <span>Downloads</span>
+        <sc-if value="{{hasBusy}}" hint-placeholder-val="{{ true }}"><span class="count">{{busyCount}}</span></sc-if>
+      </button>
+      <button class="icon-btn" onClick="{{toggleTheme}}" aria-label="Switch to {{otherTheme}} theme">
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{ true }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"></path></svg></sc-if>
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ false }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+      </button>
+      <button class="icon-btn" onClick="{{openSettings}}" aria-label="Settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<div style="max-width: 1320px; margin: 0 auto; padding: 18px 24px 40px; display: flex; flex-direction: column; gap: 14px;">
+
+  <section class="card" style="padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;">
+    <div style="display: flex; gap: 10px; align-items: flex-start; flex-wrap: wrap;">
+      <label for="mzv-links" class="sr">Video, playlist, Shorts or channel links</label>
+      <textarea id="mzv-links" class="field mono" rows="{{inputRows}}" value="{{input}}" onChange="{{onInput}}" onPaste="{{onPasteLinks}}" placeholder="Paste a video, playlist, Shorts or channel link, or many links, one per line" style="flex: 1 1 560px; min-width: 0; font-size: 12.5px;"></textarea>
+      <div style="display: flex; gap: 8px;">
+        <button class="btn" onClick="{{paste}}" style="height: 40px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"></rect><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"></path></svg>
+          <span>Paste</span>
+        </button>
+        <button class="btn" onClick="{{clearLinks}}" disabled="{{noInput}}" style="height: 40px;" title="Empty the links box">Clear</button>
+        <button class="btn btn-primary" onClick="{{doFetch}}" disabled="{{loading}}" style="height: 40px;">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <span>{{fetchLabel}}</span>
+        </button>
+      </div>
+    </div>
+    <sc-if value="{{hasChips}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-wrap: wrap; gap: 8px;">
+        <sc-for list="{{chips}}" as="c" hint-placeholder-count="3">
+          <div class="chip {{c.cls}}">
+            <span style="font-weight: 600; white-space: nowrap;">{{c.label}}</span>
+            <span class="mono" style="color: var(--muted); font-size: 11px; max-width: 240px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{c.short}}</span>
+            <sc-if value="{{c.isMix}}" hint-placeholder-val="{{ false }}">
+              <span class="mini-seg">
+                <button class="seg {{c.vCls}}" onClick="{{c.pickVideo}}" aria-pressed="{{c.isVideoChoice}}">This video</button>
+                <button class="seg {{c.pCls}}" onClick="{{c.pickPlaylist}}" aria-pressed="{{c.isPlaylistChoice}}">Whole playlist</button>
+              </span>
+            </sc-if>
+            <sc-if value="{{c.isChan}}" hint-placeholder-val="{{ false }}">
+              <span class="mini-seg" style="grid-template-columns: repeat(3, minmax(0, auto));">
+                <button class="seg {{c.tvCls}}" onClick="{{c.pickTV}}" aria-pressed="{{c.tvOn}}">Videos</button>
+                <button class="seg {{c.tsCls}}" onClick="{{c.pickTS}}" aria-pressed="{{c.tsOn}}">Shorts</button>
+                <button class="seg {{c.tlCls}}" onClick="{{c.pickTL}}" aria-pressed="{{c.tlOn}}">Live</button>
+              </span>
+            </sc-if>
+            <sc-if value="{{c.hasNote}}" hint-placeholder-val="{{ false }}"><span style="font-size: 11.5px; color: var(--muted);">{{c.note}}</span></sc-if>
+            <button class="chip-x" onClick="{{c.remove}}" aria-label="Remove {{c.short}}">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg>
+            </button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+  </section>
+
+  <sc-if value="{{isTable}}" hint-placeholder-val="{{ true }}">
+    <section style="display: flex; align-items: center; gap: 10px 14px; flex-wrap: wrap; padding: 10px 14px; border: 1px dashed var(--border-strong); border-radius: 12px;">
+      <span style="font-size: 13px; font-weight: 600;">Set for {{scopeText}}</span>
+      <button class="pick" onClick="{{openDefQ}}" aria-haspopup="dialog" aria-label="Quality to apply: {{defQText}}" style="width: 180px;">
+        <span>{{defQText}}</span>
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+      </button>
+      <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);">Subtitles
+        <select class="field" value="{{defLang}}" onChange="{{onDefLang}}" style="height: 32px;">
+          <option value="keep">Keep as is</option>
+          <option value="en">English</option>
+          <option value="es">Spanish</option>
+          <option value="fr">French</option>
+          <option value="hi">Hindi</option>
+          <option value="ur">Urdu</option>
+          <option value="ar">Arabic</option>
+        </select>
+      </label>
+      <span style="display: inline-flex; align-items: center; gap: 8px; font-size: 13px; color: var(--muted);">Embed subs / save lyrics
+        <button class="switch {{defPutCls}}" role="switch" aria-checked="{{defPut}}" aria-label="Embed subtitles in MP4s and save lyrics with MP3s" onClick="{{toggleDefPut}}"><span class="knob"></span></button>
+      </span>
+      <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted);"><input type="checkbox" checked="{{defArt}}" onChange="{{toggleDefArt}}">Artwork</label>
+      <button class="btn" onClick="{{applyDefaults}}" style="margin-left: auto; height: 32px;">Apply</button>
+    </section>
+
+    <section class="card">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); flex-wrap: wrap;">
+        <div style="display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap;">
+          <span style="font-weight: 700; font-size: 15px;">{{listTitle}}</span>
+          <span class="note">{{listMeta}}</span>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <sc-if value="{{showListFolder}}" hint-placeholder-val="{{ true }}">
+            <span style="display: inline-flex; align-items: center; gap: 8px; margin-right: 10px;" title="{{listFolderTip}}">
+              <button class="switch sm {{listFolderCls}}" role="switch" aria-checked="{{listFolderOn}}" aria-label="Save this playlist in its own folder" disabled="{{listFolderDisabled}}" onClick="{{toggleListFolder}}"><span class="knob"></span></button>
+              <span class="note" style="color: {{listFolderColor}};">{{listFolderText}}</span>
+            </span>
+          </sc-if>
+          <label for="mzv-order-t" class="note">Sort</label>
+          <select id="mzv-order-t" class="field" value="{{order}}" onChange="{{onOrder}}" style="height: 32px;">
+            <option value="playlist">Playlist order</option>
+            <option value="date">Newest first</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="duration">Shortest first</option>
+          </select>
+        </div>
+      </div>
+      <div style="overflow-x: auto;">
+        <div style="min-width: 1060px;">
+          <div style="display: grid; grid-template-columns: 36px minmax(0, 1fr) 196px 196px 64px 168px; gap: 14px; align-items: center; padding: 9px 16px; background: var(--surface2); border-bottom: 1px solid var(--border); font-size: 12px; font-weight: 600; color: var(--muted);">
+            <div><input type="checkbox" checked="{{allSel}}" onChange="{{toggleAll}}" aria-label="Select all videos"></div>
+            <span>Video</span>
+            <span>Quality</span>
+            <span>Subtitles</span>
+            <label style="display: inline-flex; align-items: center; gap: 6px; cursor: pointer;"><input type="checkbox" checked="{{allArt}}" onChange="{{toggleAllArt}}"><span>Art</span></label>
+            <span style="text-align: right;">Download</span>
+          </div>
+
+          <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{skeletons}}" as="sk" hint-placeholder-count="5">
+              <div style="display: grid; grid-template-columns: 36px minmax(0, 1fr) 196px 196px 64px 168px; gap: 14px; align-items: center; padding: 12px 16px; border-bottom: 1px solid var(--border);">
+                <div class="skel" style="width: 16px; height: 16px;"></div>
+                <div style="display: flex; gap: 12px; align-items: center;"><div class="skel" style="width: 96px; height: 54px;"></div><div style="flex: 1; display: flex; flex-direction: column; gap: 6px;"><div class="skel" style="height: 14px;"></div><div class="skel" style="width: 50%; height: 12px;"></div></div></div>
+                <div class="skel" style="height: 32px;"></div>
+                <div class="skel" style="height: 48px;"></div>
+                <div class="skel" style="width: 16px; height: 16px;"></div>
+                <div class="skel" style="height: 36px;"></div>
+              </div>
+            </sc-for>
+          </sc-if>
+
+          <sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{rows}}" as="row" hint-placeholder-count="8">
+              <sc-if value="{{row.ok}}" hint-placeholder-val="{{ true }}">
+                <div class="row {{row.selCls}}" style="display: grid; grid-template-columns: 36px minmax(0, 1fr) 196px 196px 64px 168px; gap: 14px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border);">
+                  <div><input type="checkbox" checked="{{row.sel}}" onChange="{{row.toggleSel}}" aria-label="Select {{row.title}}"></div>
+                  <div style="display: flex; gap: 12px; align-items: center; min-width: 0;">
+                    <div style="flex: 0 0 auto; position: relative; width: 96px; height: 54px; border-radius: 8px; background: linear-gradient(135deg, {{row.c1}} 0 58%, {{row.c2}} 58% 100%);">
+                      <span class="mono" style="position: absolute; right: 4px; bottom: 4px; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.78); color: #ffffff; font-size: 10.5px; line-height: 16px;">{{row.durShort}}</span>
+                    </div>
+                    <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+                      <div style="font-weight: 600; line-height: 1.3; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{row.title}}</div>
+                      <div class="note">{{row.meta}}</div>
+                      <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                        <sc-if value="{{row.prev}}" hint-placeholder-val="{{ false }}"><span class="tag warn">Downloaded before</span></sc-if>
+                        <sc-if value="{{row.hasTrim}}" hint-placeholder-val="{{ false }}">
+                          <span class="tag accent">
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.1 15.9"></path><path d="M14.5 14.5 20 20"></path><path d="M8.1 8.1 12 12"></path></svg>
+                            <button class="tag-btn mono" onClick="{{row.openT}}" aria-label="Edit trim">{{row.trimText}}</button>
+                            <button class="tag-x" onClick="{{row.clearTrim}}" aria-label="Remove trim"><svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+                          </span>
+                        </sc-if>
+                      </div>
+                    </div>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 5px; min-width: 0;">
+                    <button class="pick" onClick="{{row.openQ}}" aria-haspopup="dialog" aria-label="Quality for {{row.title}}: {{row.qText}}" style="width: 100%;">
+                      <span>{{row.qText}}</span>
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                    </button>
+                    <span class="mono" style="font-size: 11.5px; color: var(--muted);">{{row.sizeText}}</span>
+                  </div>
+                  <div style="display: flex; flex-direction: column; gap: 6px; min-width: 0;">
+                    <sc-if value="{{row.subsBtn}}" hint-placeholder-val="{{ true }}">
+                      <button class="pick {{row.subsCls}}" onClick="{{row.openS}}" aria-haspopup="dialog" aria-label="Subtitles for {{row.title}}" style="width: 100%;">
+                        <span>{{row.subsText}}</span>
+                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"></path></svg>
+                      </button>
+                    </sc-if>
+                    <sc-if value="{{row.subsNone}}" hint-placeholder-val="{{ false }}"><span class="note" style="display: flex; align-items: center; height: 32px;">No subtitles</span></sc-if>
+                    <div style="display: flex; align-items: center; gap: 8px;">
+                      <button class="switch sm {{row.wCls}}" role="switch" aria-checked="{{row.wOn}}" aria-label="{{row.wAria}}" disabled="{{row.wDisabled}}" onClick="{{row.toggleW}}"><span class="knob"></span></button>
+                      <span style="font-size: 12px; color: {{row.wColor}};">{{row.wText}}</span>
+                    </div>
+                  </div>
+                  <div><input type="checkbox" checked="{{row.art}}" onChange="{{row.toggleArt}}" aria-label="Artwork for {{row.title}}"></div>
+                  <div style="display: flex; align-items: center; justify-content: flex-end; gap: 6px;">
+                    <button class="icon-btn" onClick="{{row.openT}}" aria-haspopup="dialog" aria-label="Trim {{row.title}}">
+                      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.1 15.9"></path><path d="M14.5 14.5 20 20"></path><path d="M8.1 8.1 12 12"></path></svg>
+                    </button>
+                    <sc-if value="{{row.isIdle}}" hint-placeholder-val="{{ true }}">
+                      <button class="btn btn-primary" onClick="{{row.download}}" style="width: 116px;">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+                        <span>Download</span>
+                      </button>
+                    </sc-if>
+                    <sc-if value="{{row.isQueued}}" hint-placeholder-val="{{ false }}">
+                      <div style="width: 116px; height: 36px; display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 0 4px 0 12px; border-radius: 9px; background: var(--surface2); font-size: 12px; color: var(--muted);">
+                        <span>Queued</span>
+                        <button class="chip-x" onClick="{{row.cancel}}" aria-label="Cancel {{row.title}}"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{row.isActive}}" hint-placeholder-val="{{ false }}">
+                      <div style="width: 116px; display: flex; flex-direction: column; gap: 4px;">
+                        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11.5px;">
+                          <span class="mono" style="font-weight: 600;">{{row.pct}}%</span>
+                          <button class="chip-x" onClick="{{row.cancel}}" aria-label="Cancel {{row.title}}" style="width: 22px; height: 22px;"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+                        </div>
+                        <div role="progressbar" aria-valuenow="{{row.pct}}" aria-valuemin="0" aria-valuemax="100" aria-label="Downloading {{row.title}}" style="height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden;"><div style="height: 100%; width: {{row.pct}}%; background: var(--accent);"></div></div>
+                      </div>
+                    </sc-if>
+                    <sc-if value="{{row.isDone}}" hint-placeholder-val="{{ false }}">
+                      <div style="width: 116px; display: flex; gap: 6px;">
+                        <span class="tag ok" style="flex: 1; height: 36px; justify-content: center; border-radius: 9px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Saved</span>
+                        <button class="icon-btn" onClick="{{row.download}}" aria-label="Download {{row.title}} again"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"></path><path d="M21 3v5h-5"></path></svg></button>
+                      </div>
+                    </sc-if>
+                  </div>
+                </div>
+              </sc-if>
+              <sc-if value="{{row.bad}}" hint-placeholder-val="{{ false }}">
+                <div style="display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; gap: 14px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface2);">
+                  <div><input type="checkbox" disabled="{{ true }}" aria-label="Unavailable video"></div>
+                  <div style="display: flex; gap: 12px; align-items: center; min-width: 0;">
+                    <div style="flex: 0 0 auto; width: 96px; height: 54px; border-radius: 8px; background: var(--border); color: var(--muted); display: flex; align-items: center; justify-content: center;">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg>
+                    </div>
+                    <div style="min-width: 0;">
+                      <div style="font-weight: 600; color: var(--muted);">{{row.title}}</div>
+                      <div style="font-size: 12px; color: var(--danger);">{{row.reason}}</div>
+                    </div>
+                  </div>
+                  <span class="tag">Skipped</span>
+                </div>
+              </sc-if>
+            </sc-for>
+          </sc-if>
+        </div>
+      </div>
+      <sc-if value="{{hasMore}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--border); flex-wrap: wrap;">
+          <span class="note">{{moreText}}</span>
+          <button class="btn sm" onClick="{{loadMore}}">{{moreLabel}}</button>
+        </div>
+      </sc-if>
+    </section>
+
+    <div style="position: sticky; bottom: 12px; z-index: 20;">
+      <div class="card" style="display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; padding: 8px 8px 8px 16px; flex-wrap: wrap; box-shadow: var(--shadow-lg);">
+        <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px;">
+          <sc-if value="{{hasSel}}" hint-placeholder-val="{{ false }}">
+            <strong>{{selCount}} selected</strong>
+            <span class="note mono">≈ {{selSize}}</span>
+            <button class="tag-btn" onClick="{{clearSel}}" style="color: var(--accent-text); font-size: 13px; text-decoration: underline;">Clear</button>
+          </sc-if>
+          <sc-if value="{{noSel}}" hint-placeholder-val="{{ true }}">
+            <span class="note">Tick videos to download them together, or use each row’s Download button.</span>
+          </sc-if>
+        </div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <button class="btn" onClick="{{openDrawer}}">
+            <span class="dot" style="background: {{queueDot}};"></span>
+            <span>{{queueSummary}}</span>
+          </button>
+          <button class="btn btn-primary" onClick="{{downloadSelected}}" disabled="{{noSel}}">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+            <span>{{dlSelLabel}}</span>
+          </button>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{isStudio}}" hint-placeholder-val="{{ false }}">
+    <div style="display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start;">
+
+      <section class="card" aria-label="Videos" style="flex: 1 1 360px; max-width: 430px; min-width: 0; display: flex; flex-direction: column;">
+        <div style="display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border);">
+          <input type="checkbox" checked="{{allSel}}" onChange="{{toggleAll}}" aria-label="Select all videos">
+          <div style="flex: 1; min-width: 0;">
+            <div class="h">{{listTitle}}</div>
+            <div class="note">{{listMeta}}</div>
+          </div>
+          <label for="mzv-order-s" class="sr">Sort videos</label>
+          <select id="mzv-order-s" class="field" value="{{order}}" onChange="{{onOrder}}" style="height: 32px; width: 132px;">
+            <option value="playlist">Playlist order</option>
+            <option value="date">Newest first</option>
+            <option value="title">Title (A–Z)</option>
+            <option value="duration">Shortest first</option>
+          </select>
+        </div>
+        <sc-if value="{{showListFolder}}" hint-placeholder-val="{{ true }}">
+          <div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; border-bottom: 1px solid var(--border);" title="{{listFolderTip}}">
+            <button class="switch sm {{listFolderCls}}" role="switch" aria-checked="{{listFolderOn}}" aria-label="Save this playlist in its own folder" disabled="{{listFolderDisabled}}" onClick="{{toggleListFolder}}"><span class="knob"></span></button>
+            <span class="note" style="color: {{listFolderColor}};">{{listFolderText}}</span>
+          </div>
+        </sc-if>
+        <div style="padding: 8px; display: flex; flex-direction: column; gap: 2px; max-height: 980px; overflow-y: auto;">
+          <sc-if value="{{loading}}" hint-placeholder-val="{{ false }}">
+            <sc-for list="{{skeletons}}" as="sk" hint-placeholder-count="6">
+              <div style="display: grid; grid-template-columns: 20px 84px minmax(0, 1fr); gap: 10px; align-items: center; padding: 6px 8px;">
+                <div class="skel" style="width: 16px; height: 16px;"></div>
+                <div class="skel" style="width: 84px; height: 47px;"></div>
+                <div style="display: flex; flex-direction: column; gap: 6px;"><div class="skel" style="height: 13px;"></div><div class="skel" style="width: 40%; height: 12px;"></div></div>
+              </div>
+            </sc-for>
+          </sc-if>
+          <sc-if value="{{notLoading}}" hint-placeholder-val="{{ true }}">
+            <sc-for list="{{sRows}}" as="row" hint-placeholder-count="8">
+              <sc-if value="{{row.ok}}" hint-placeholder-val="{{ true }}">
+                <div class="lrow {{row.cls}}">
+                  <input type="checkbox" checked="{{row.sel}}" onChange="{{row.toggleSel}}" aria-label="Select {{row.title}}">
+                  <button class="lrow-btn" onClick="{{row.focus}}" aria-current="{{row.current}}">
+                    <span style="position: relative; display: block; width: 84px; height: 47px; border-radius: 7px; overflow: hidden; background: linear-gradient(135deg, {{row.c1}} 0 58%, {{row.c2}} 58% 100%);">
+                      <span class="mono" style="position: absolute; right: 4px; bottom: 4px; padding: 0 4px; border-radius: 3px; background: rgba(0, 0, 0, 0.78); color: #ffffff; font-size: 10.5px; line-height: 15px;">{{row.durShort}}</span>
+                      <sc-if value="{{row.isBusy}}" hint-placeholder-val="{{ false }}"><span style="position: absolute; left: 0; bottom: 0; height: 3px; width: {{row.pct}}%; background: var(--accent);"></span></sc-if>
+                    </span>
+                    <span style="min-width: 0; display: flex; flex-direction: column; gap: 4px;">
+                      <span style="font-weight: 500; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{row.title}}</span>
+                      <span style="display: flex; align-items: center; gap: 6px; color: var(--muted);">
+                        <span class="mini">{{row.badge}}</span>
+                        <sc-if value="{{row.hasTrim}}" hint-placeholder-val="{{ false }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Trimmed"><circle cx="6" cy="6" r="3"></circle><circle cx="6" cy="18" r="3"></circle><path d="M20 4 8.1 15.9"></path><path d="M14.5 14.5 20 20"></path><path d="M8.1 8.1 12 12"></path></svg></sc-if>
+                        <sc-if value="{{row.hasSubs}}" hint-placeholder-val="{{ false }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Subtitles or lyrics included"><rect x="3" y="5" width="18" height="14" rx="3"></rect><path d="M10 9.8a2.4 2.4 0 1 0 0 4.4"></path><path d="M16 9.8a2.4 2.4 0 1 0 0 4.4"></path></svg></sc-if>
+                        <sc-if value="{{row.hasArt}}" hint-placeholder-val="{{ true }}"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-label="Artwork on"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-5-5L5 21"></path></svg></sc-if>
+                        <span style="margin-left: auto; font-size: 11.5px; font-weight: 600; color: {{row.statusColor}};">{{row.statusText}}</span>
+                      </span>
+                    </span>
+                  </button>
+                </div>
+              </sc-if>
+              <sc-if value="{{row.bad}}" hint-placeholder-val="{{ false }}">
+                <div class="lrow" style="opacity: 0.6;">
+                  <input type="checkbox" disabled="{{ true }}" aria-label="Unavailable video">
+                  <div style="display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 10px; align-items: center;">
+                    <span style="width: 84px; height: 47px; border-radius: 7px; background: var(--border); color: var(--muted); display: flex; align-items: center; justify-content: center;"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V8a4 4 0 0 1 8 0v3"></path></svg></span>
+                    <span style="display: flex; flex-direction: column;"><span style="font-weight: 500; font-size: 13.5px;">{{row.title}}</span><span class="note">{{row.reason}}</span></span>
+                  </div>
+                </div>
+              </sc-if>
+            </sc-for>
+          </sc-if>
+        </div>
+        <sc-if value="{{hasMore}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; align-items: center; justify-content: center; gap: 10px; padding: 10px 14px; border-top: 1px solid var(--border); flex-wrap: wrap;">
+            <span class="note">{{moreText}}</span>
+            <button class="btn sm" onClick="{{loadMore}}">{{moreLabel}}</button>
+          </div>
+        </sc-if>
+        <div class="note" style="padding: 10px 14px; border-top: 1px solid var(--border);">Click a video to edit it. Tick two or more to edit them together.</div>
+      </section>
+
+      <section class="card" aria-label="Video settings" style="flex: 999 1 600px; min-width: 0; display: flex; flex-direction: column;">
+        <sc-if value="{{emptyInspector}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 64px 24px; text-align: center; color: var(--muted);">Paste a link at the top and press Fetch to get started.</div>
+        </sc-if>
+
+        <sc-if value="{{singleMode}}" hint-placeholder-val="{{ true }}">
+          <div style="padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 6px;">
+            <div style="font-weight: 600; font-size: 17px; line-height: 1.3;">{{f.title}}</div>
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+              <span class="note">{{f.meta}}</span>
+              <sc-if value="{{f.prev}}" hint-placeholder-val="{{ false }}"><span class="tag warn">Downloaded before</span></sc-if>
+            </div>
+          </div>
+          <div style="padding: 16px 18px; display: flex; flex-direction: column; gap: 18px;">
+            <div style="display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start;">
+              <div style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 10px;">
+                <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: linear-gradient(135deg, {{t.c1}} 0 58%, {{t.c2}} 58% 100%);">
+                  <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;">
+                    <button class="play" onClick="{{t.togglePlay}}" aria-label="{{t.playLabel}}">
+                      <sc-if value="{{t.notPlaying}}" hint-placeholder-val="{{ true }}"><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></sc-if>
+                      <sc-if value="{{t.playing}}" hint-placeholder-val="{{ false }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+                    </button>
+                  </div>
+                  <div class="mono" style="position: absolute; left: 12px; right: 12px; bottom: 10px; display: flex; justify-content: space-between; color: #ffffff; font-size: 12px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);"><span>Preview</span><span>{{t.posText}} / {{t.durText}}</span></div>
+                </div>
+                <label class="sr" for="mzv-scrub-s">Preview position</label>
+                <input id="mzv-scrub-s" class="scrub" type="range" min="0" max="{{t.max}}" step="1" value="{{t.pos}}" onChange="{{t.onScrub}}">
+                <div class="strip">
+                  <div style="position: absolute; inset: 0; border-radius: 8px; overflow: hidden; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; background: var(--surface2);">
+                    <sc-for list="{{t.strip}}" as="fr" hint-placeholder-count="12"><div style="background: {{fr.bg}}; opacity: {{fr.op}};"></div></sc-for>
+                  </div>
+                  <div style="position: absolute; inset: 0; border-radius: 8px; overflow: hidden; pointer-events: none;">
+                    <div style="position: absolute; top: 0; bottom: 0; left: {{t.selLeft}}%; width: {{t.selWidth}}%; border: 2px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);"></div>
+                    <div style="position: absolute; top: 0; bottom: 0; left: {{t.posPct}}%; width: 2px; background: #ffffff;"></div>
+                  </div>
+                  <input type="range" min="0" max="{{t.max}}" step="1" value="{{t.a}}" onChange="{{t.onRangeA}}" aria-label="Trim start">
+                  <input type="range" min="0" max="{{t.max}}" step="1" value="{{t.b}}" onChange="{{t.onRangeB}}" aria-label="Trim end">
+                </div>
+                <div class="mono" style="display: flex; justify-content: space-between; font-size: 11px; color: var(--muted);"><span>00:00:00</span><span>{{t.durText}}</span></div>
+              </div>
+
+              <div style="flex: 1 1 250px; min-width: 0; display: flex; flex-direction: column; gap: 12px;">
+                <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
+                  <span class="h">Cut</span>
+                  <button class="link" onClick="{{t.reset}}">Use full video</button>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+                  <label style="display: flex; flex-direction: column; gap: 4px;"><span class="lbl">Start</span><input class="field mono" value="{{t.start}}" onChange="{{t.onStart}}" placeholder="HH:MM:SS"></label>
+                  <label style="display: flex; flex-direction: column; gap: 4px;"><span class="lbl">End</span><input class="field mono" value="{{t.end}}" onChange="{{t.onEnd}}" placeholder="HH:MM:SS"></label>
+                  <button class="btn sm" onClick="{{t.startHere}}">Start at playhead</button>
+                  <button class="btn sm" onClick="{{t.endHere}}">End at playhead</button>
+                </div>
+                <sc-if value="{{t.hasErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 12px; color: var(--danger);">{{t.err}}</div></sc-if>
+                <sc-if value="{{t.noErr}}" hint-placeholder-val="{{ true }}"><div class="note mono" style="color: var(--text);">{{t.line}}</div></sc-if>
+                <sc-if value="{{t.isMp4}}" hint-placeholder-val="{{ false }}">
+                  <div class="segbar" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <button class="seg {{t.fastCls}}" onClick="{{t.setFast}}">Fast cut</button>
+                    <button class="seg {{t.preciseCls}}" onClick="{{t.setPrecise}}">Precise cut</button>
+                  </div>
+                  <div class="note">{{t.modeNote}}</div>
+                </sc-if>
+                <sc-if value="{{t.isMp3}}" hint-placeholder-val="{{ true }}"><div class="note">MP3 cuts are always exact to the second.</div></sc-if>
+                <sc-if value="{{t.hasChapters}}" hint-placeholder-val="{{ false }}">
+                  <div style="display: flex; flex-direction: column; gap: 6px;">
+                    <span class="lbl">Chapters</span>
+                    <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                      <sc-for list="{{t.chapters}}" as="ch" hint-placeholder-count="4"><button class="lchip" onClick="{{ch.pick}}" style="height: 28px; font-size: 12px;">{{ch.label}}</button></sc-for>
+                    </div>
+                  </div>
+                </sc-if>
+              </div>
+            </div>
+
+            <div class="sec">
+              <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;"><span class="h">Quality</span><span class="note">{{f.qNow}}</span></div>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                <div style="border: 1px solid var(--border); border-radius: 10px; padding: 4px;">
+                  <div class="qhead">MP4 · video</div>
+                  <sc-for list="{{q.mp4}}" as="o" hint-placeholder-count="8"><button class="qrow {{o.cls}}" onClick="{{o.pick}}" disabled="{{o.disabled}}" aria-pressed="{{o.on}}"><span>{{o.label}}</span><span class="qsize mono">{{o.size}}</span></button></sc-for>
+                </div>
+                <div style="border: 1px solid var(--border); border-radius: 10px; padding: 4px; align-self: start;">
+                  <div class="qhead">MP3 · audio</div>
+                  <sc-for list="{{q.mp3}}" as="o" hint-placeholder-count="6"><button class="qrow {{o.cls}}" onClick="{{o.pick}}" disabled="{{o.disabled}}" aria-pressed="{{o.on}}"><span>{{o.label}}</span><span class="qsize mono">{{o.size}}</span></button></sc-for>
+                </div>
+              </div>
+              <sc-if value="{{q.showCompat}}" hint-placeholder-val="{{ false }}">
+                <div class="box srow">
+                  <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Convert to H.264 so it plays everywhere</span><span class="note">Re-encodes on your graphics card. Slower, but works in every editor and TV.</span></span>
+                  <button class="switch {{q.compatCls}}" role="switch" aria-checked="{{q.compat}}" aria-label="Convert to H.264" onClick="{{q.toggleCompat}}"><span class="knob"></span></button>
+                </div>
+              </sc-if>
+              <div class="note">{{q.note}}</div>
+            </div>
+
+            <div class="sec">
+              <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;"><span class="h">Subtitles</span><span class="note">{{s.headNote}}</span></div>
+              <sc-if value="{{s.none}}" hint-placeholder-val="{{ false }}"><div class="note">{{s.noneText}}</div></sc-if>
+              <sc-if value="{{s.has}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <sc-for list="{{s.langs}}" as="l" hint-placeholder-count="5"><button class="lchip {{l.cls}}" onClick="{{l.toggle}}" aria-pressed="{{l.on}}" title="{{l.meta}}"><span>{{l.name}}</span><span style="font-size: 11px; font-weight: 500; opacity: 0.75;">{{l.meta}}</span></button></sc-for>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <span class="lbl">File format</span>
+                  <div class="segbar" style="grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 300px;"><sc-for list="{{s.fmts}}" as="fm" hint-placeholder-count="4"><button class="seg {{fm.cls}}" onClick="{{fm.pick}}">{{fm.label}}</button></sc-for></div>
+                </div>
+              </sc-if>
+              <sc-if value="{{s.isMp4}}" hint-placeholder-val="{{ true }}">
+                <div class="box" style="display: flex; flex-direction: column; gap: 8px;">
+                  <span class="lbl">With the video download</span>
+                  <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 360px;"><sc-for list="{{s.puts}}" as="pu" hint-placeholder-count="3"><button class="seg {{pu.cls}}" onClick="{{pu.pick}}" disabled="{{pu.disabled}}">{{pu.label}}</button></sc-for></div>
+                  <span class="note">{{s.putNote}}</span>
+                </div>
+              </sc-if>
+              <sc-if value="{{s.isMp3}}" hint-placeholder-val="{{ false }}">
+                <div class="box srow">
+                  <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Save lyrics with the MP3</span><span class="note">{{s.lrcNote}}</span></span>
+                  <button class="switch {{s.lrcCls}}" role="switch" aria-checked="{{s.lrcOn}}" aria-label="Save lyrics with the MP3" disabled="{{s.lrcDisabled}}" onClick="{{s.toggleLrc}}"><span class="knob"></span></button>
+                </div>
+              </sc-if>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <button class="btn" onClick="{{s.dlNow}}" disabled="{{s.dlNowDisabled}}">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+                  <span>{{s.dlNowLabel}}</span>
+                </button>
+                <span class="note" style="flex: 1; min-width: 200px;">{{s.dlNowNote}}</span>
+              </div>
+            </div>
+
+            <div class="sec" style="flex-direction: row; align-items: center; gap: 14px;">
+              <div style="flex: 0 0 auto; width: {{f.artW}}px; height: 56px; border-radius: 8px; background: linear-gradient(135deg, {{f.c1}} 0 58%, {{f.c2}} 58% 100%); opacity: {{f.artOp}};"></div>
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;"><span class="h">Artwork &amp; tags</span><span class="note">{{f.artNote}}</span></span>
+              <button class="switch {{f.artCls}}" role="switch" aria-checked="{{f.art}}" aria-label="Embed artwork and tags" onClick="{{f.toggleArt}}"><span class="knob"></span></button>
+            </div>
+          </div>
+
+          <div style="position: sticky; bottom: 0; margin-top: auto; padding: 14px 18px; border-top: 1px solid var(--border); background: var(--surface); border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="min-width: 0; flex: 1;">
+              <div style="font-weight: 600;">{{f.summary}}</div>
+              <div class="note mono" style="overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">{{f.sizeText}}</div>
+            </div>
+            <sc-if value="{{f.isIdle}}" hint-placeholder-val="{{ true }}">
+              <button class="btn btn-primary lg" onClick="{{f.download}}">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+                <span>Download</span>
+              </button>
+            </sc-if>
+            <sc-if value="{{f.isBusy}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 10px; min-width: 260px;">
+                <div style="flex: 1; display: flex; flex-direction: column; gap: 4px;">
+                  <span class="note mono" style="color: var(--text);">{{f.busyLine}}</span>
+                  <div role="progressbar" aria-valuenow="{{f.pct}}" aria-valuemin="0" aria-valuemax="100" aria-label="Download progress" style="height: 6px; border-radius: 3px; background: var(--surface2); overflow: hidden;"><div style="height: 100%; width: {{f.pct}}%; background: var(--accent);"></div></div>
+                </div>
+                <button class="btn" onClick="{{f.cancel}}">Cancel</button>
+              </div>
+            </sc-if>
+            <sc-if value="{{f.isDone}}" hint-placeholder-val="{{ false }}">
+              <div style="display: flex; align-items: center; gap: 10px;">
+                <span style="display: inline-flex; align-items: center; gap: 6px; color: var(--success); font-weight: 600;"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Saved</span>
+                <button class="btn" onClick="{{f.download}}">Download again</button>
+              </div>
+            </sc-if>
+          </div>
+        </sc-if>
+
+        <sc-if value="{{batchMode}}" hint-placeholder-val="{{ false }}">
+          <div style="padding: 16px 18px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
+            <div style="display: flex; padding-right: 14px;">
+              <sc-for list="{{b.thumbs}}" as="th" hint-placeholder-count="3"><span style="width: 44px; height: 44px; margin-right: -14px; border-radius: 8px; border: 2px solid var(--surface); background: linear-gradient(135deg, {{th.c1}} 0 58%, {{th.c2}} 58% 100%);"></span></sc-for>
+            </div>
+            <div style="flex: 1; min-width: 200px;">
+              <div style="font-weight: 600; font-size: 17px;">Editing {{b.count}} videos</div>
+              <div class="note">Every change here applies to all of the ticked videos.</div>
+            </div>
+            <button class="btn sm" onClick="{{b.single}}">Edit one at a time</button>
+          </div>
+          <div style="padding: 0 18px 16px; display: flex; flex-direction: column; gap: 18px;">
+            <div class="sec" style="border-top: 0;">
+              <span class="h">Quality</span>
+              <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px;">
+                <div style="border: 1px solid var(--border); border-radius: 10px; padding: 4px;">
+                  <div class="qhead">MP4 · video</div>
+                  <sc-for list="{{q.mp4}}" as="o" hint-placeholder-count="8"><button class="qrow {{o.cls}}" onClick="{{o.pick}}" disabled="{{o.disabled}}" aria-pressed="{{o.on}}"><span>{{o.label}}</span><span class="qsize mono">{{o.size}}</span></button></sc-for>
+                </div>
+                <div style="border: 1px solid var(--border); border-radius: 10px; padding: 4px; align-self: start;">
+                  <div class="qhead">MP3 · audio</div>
+                  <sc-for list="{{q.mp3}}" as="o" hint-placeholder-count="6"><button class="qrow {{o.cls}}" onClick="{{o.pick}}" disabled="{{o.disabled}}" aria-pressed="{{o.on}}"><span>{{o.label}}</span><span class="qsize mono">{{o.size}}</span></button></sc-for>
+                </div>
+              </div>
+              <div class="note">{{q.note}}</div>
+            </div>
+            <div class="sec">
+              <div style="display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap;"><span class="h">Subtitles</span><span class="note">{{s.headNote}}</span></div>
+              <sc-if value="{{s.none}}" hint-placeholder-val="{{ false }}"><div class="note">{{s.noneText}}</div></sc-if>
+              <sc-if value="{{s.has}}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+                  <sc-for list="{{s.langs}}" as="l" hint-placeholder-count="5"><button class="lchip {{l.cls}}" onClick="{{l.toggle}}" aria-pressed="{{l.on}}"><span>{{l.name}}</span><span style="font-size: 11px; font-weight: 500; opacity: 0.75;">{{l.meta}}</span></button></sc-for>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px;">
+                  <span class="lbl">File format</span>
+                  <div class="segbar" style="grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 300px;"><sc-for list="{{s.fmts}}" as="fm" hint-placeholder-count="4"><button class="seg {{fm.cls}}" onClick="{{fm.pick}}">{{fm.label}}</button></sc-for></div>
+                </div>
+              </sc-if>
+              <div class="box" style="display: flex; flex-direction: column; gap: 8px;">
+                <span class="lbl">MP4s: with the video download</span>
+                <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 360px;"><sc-for list="{{s.puts}}" as="pu" hint-placeholder-count="3"><button class="seg {{pu.cls}}" onClick="{{pu.pick}}" disabled="{{pu.disabled}}">{{pu.label}}</button></sc-for></div>
+                <span class="note">{{s.putNote}}</span>
+              </div>
+              <div class="box srow">
+                <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">MP3s: save lyrics</span><span class="note">{{s.lrcNote}}</span></span>
+                <button class="switch {{s.lrcCls}}" role="switch" aria-checked="{{s.lrcOn}}" aria-label="Save lyrics with the MP3s" disabled="{{s.lrcDisabled}}" onClick="{{s.toggleLrc}}"><span class="knob"></span></button>
+              </div>
+              <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                <button class="btn" onClick="{{s.dlNow}}" disabled="{{s.dlNowDisabled}}">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+                  <span>{{s.dlNowLabel}}</span>
+                </button>
+                <span class="note" style="flex: 1; min-width: 200px;">{{s.dlNowNote}}</span>
+              </div>
+            </div>
+            <div class="sec" style="flex-direction: row; align-items: center; gap: 14px;">
+              <span style="flex: 1; min-width: 0; display: flex; flex-direction: column;"><span class="h">Artwork &amp; tags</span><span class="note">Cover art plus title, channel and date tags on every file.</span></span>
+              <button class="switch {{b.artCls}}" role="switch" aria-checked="{{b.art}}" aria-label="Embed artwork and tags" onClick="{{b.toggleArt}}"><span class="knob"></span></button>
+            </div>
+            <div class="sec"><span class="note">Trimming works one video at a time. Click a single video in the list to cut it.</span></div>
+          </div>
+          <div style="position: sticky; bottom: 0; margin-top: auto; padding: 14px 18px; border-top: 1px solid var(--border); background: var(--surface); border-radius: 0 0 14px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <div style="min-width: 0;">
+              <div style="font-weight: 600;">{{b.summary}}</div>
+              <div class="note mono">{{b.sizeText}}</div>
+            </div>
+            <button class="btn btn-primary lg" onClick="{{b.download}}">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+              <span>{{b.dlLabel}}</span>
+            </button>
+          </div>
+        </sc-if>
+      </section>
+    </div>
+  </sc-if>
+</div>
+
+<sc-if value="{{popOpen}}" hint-placeholder-val="{{ false }}">
+  <button aria-label="Close panel" onClick="{{closePop}}" style="position: absolute; inset: 0; z-index: 40; border: 0; padding: 0; margin: 0; background: transparent; cursor: default;"></button>
+  <div class="card" role="dialog" aria-label="{{popTitle}}" style="position: absolute; left: {{popX}}px; top: {{popY}}px; width: {{popW}}px; z-index: 41; padding: 14px; display: flex; flex-direction: column; gap: 12px; box-shadow: var(--shadow-lg);">
+    <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;">
+      <div style="min-width: 0;">
+        <div style="font-weight: 700; font-size: 14px;">{{popTitle}}</div>
+        <div class="note" style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 340px;">{{popSub}}</div>
+      </div>
+      <button class="icon-btn" onClick="{{closePop}}" aria-label="Close" style="width: 30px; height: 30px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+    </div>
+
+    <sc-if value="{{isQPop}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; max-height: 440px; overflow-y: auto; margin: 0 -6px;">
+        <div class="qhead">MP4 · video</div>
+        <sc-for list="{{q.mp4}}" as="o" hint-placeholder-count="8"><button class="qrow {{o.cls}}" onClick="{{o.pick}}" disabled="{{o.disabled}}" aria-pressed="{{o.on}}"><span>{{o.label}}</span><span class="qsize mono">{{o.size}}</span></button></sc-for>
+        <div class="qhead" style="margin-top: 6px;">MP3 · audio</div>
+        <sc-for list="{{q.mp3}}" as="o" hint-placeholder-count="6"><button class="qrow {{o.cls}}" onClick="{{o.pick}}" disabled="{{o.disabled}}" aria-pressed="{{o.on}}"><span>{{o.label}}</span><span class="qsize mono">{{o.size}}</span></button></sc-for>
+      </div>
+      <sc-if value="{{q.showCompat}}" hint-placeholder-val="{{ false }}">
+        <div class="box srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Convert to H.264</span><span class="note">Plays on every TV and editor. Slower.</span></span>
+          <button class="switch {{q.compatCls}}" role="switch" aria-checked="{{q.compat}}" aria-label="Convert to H.264" onClick="{{q.toggleCompat}}"><span class="knob"></span></button>
+        </div>
+      </sc-if>
+      <div class="note">{{q.note}}</div>
+    </sc-if>
+
+    <sc-if value="{{isSPop}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{s.none}}" hint-placeholder-val="{{ false }}"><div class="note">{{s.noneText}}</div></sc-if>
+      <sc-if value="{{s.has}}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">Languages (tick one or more)</span>
+          <div style="display: flex; flex-direction: column; gap: 2px; max-height: 190px; overflow-y: auto; padding: 4px; border: 1px solid var(--border); border-radius: 9px;">
+            <sc-for list="{{s.langs}}" as="l" hint-placeholder-count="4">
+              <label class="opt {{l.cls}}" style="padding: 6px 8px; cursor: pointer;">
+                <input type="checkbox" checked="{{l.on}}" onChange="{{l.toggle}}">
+                <span style="flex: 1;">{{l.name}}</span>
+                <span style="font-size: 11px; color: var(--muted);">{{l.meta}}</span>
+              </label>
+            </sc-for>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 6px;">
+          <span class="lbl">File format</span>
+          <div class="segbar" style="grid-template-columns: repeat(4, minmax(0, 1fr));"><sc-for list="{{s.fmts}}" as="fm" hint-placeholder-count="4"><button class="seg {{fm.cls}}" onClick="{{fm.pick}}">{{fm.label}}</button></sc-for></div>
+        </div>
+      </sc-if>
+      <sc-if value="{{s.isMp4}}" hint-placeholder-val="{{ true }}">
+        <div class="box" style="display: flex; flex-direction: column; gap: 8px;">
+          <span class="lbl">With the video download</span>
+          <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr));"><sc-for list="{{s.puts}}" as="pu" hint-placeholder-count="3"><button class="seg {{pu.cls}}" onClick="{{pu.pick}}" disabled="{{pu.disabled}}">{{pu.label}}</button></sc-for></div>
+          <span class="note">{{s.putNote}}</span>
+        </div>
+      </sc-if>
+      <sc-if value="{{s.isMp3}}" hint-placeholder-val="{{ false }}">
+        <div class="box srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Save lyrics with the MP3</span><span class="note">{{s.lrcNote}}</span></span>
+          <button class="switch {{s.lrcCls}}" role="switch" aria-checked="{{s.lrcOn}}" aria-label="Save lyrics with the MP3" disabled="{{s.lrcDisabled}}" onClick="{{s.toggleLrc}}"><span class="knob"></span></button>
+        </div>
+      </sc-if>
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 1px solid var(--border);">
+        <span class="note">{{s.dlNowNote}}</span>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn" onClick="{{closePop}}" style="flex: 1;">Done</button>
+          <button class="btn btn-primary" onClick="{{s.dlNow}}" disabled="{{s.dlNowDisabled}}" style="flex: 1;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"></path><path d="m7 10 5 5 5-5"></path><path d="M5 20h14"></path></svg>
+            <span>{{s.dlNowLabel}}</span>
+          </button>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{isTPop}}" hint-placeholder-val="{{ false }}">
+      <div style="position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: linear-gradient(135deg, {{t.c1}} 0 58%, {{t.c2}} 58% 100%);">
+        <div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;">
+          <button class="play" onClick="{{t.togglePlay}}" aria-label="{{t.playLabel}}">
+            <sc-if value="{{t.notPlaying}}" hint-placeholder-val="{{ true }}"><svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"></path></svg></sc-if>
+            <sc-if value="{{t.playing}}" hint-placeholder-val="{{ false }}"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1"></rect><rect x="14" y="5" width="4" height="14" rx="1"></rect></svg></sc-if>
+          </button>
+        </div>
+        <div class="mono" style="position: absolute; left: 10px; right: 10px; bottom: 8px; display: flex; justify-content: space-between; color: #ffffff; font-size: 11.5px; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);"><span>Preview</span><span>{{t.posText}} / {{t.durText}}</span></div>
+      </div>
+      <label class="sr" for="mzv-scrub-t">Preview position</label>
+      <input id="mzv-scrub-t" class="scrub" type="range" min="0" max="{{t.max}}" step="1" value="{{t.pos}}" onChange="{{t.onScrub}}">
+      <div class="strip">
+        <div style="position: absolute; inset: 0; border-radius: 8px; overflow: hidden; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; background: var(--surface2);">
+          <sc-for list="{{t.strip}}" as="fr" hint-placeholder-count="12"><div style="background: {{fr.bg}}; opacity: {{fr.op}};"></div></sc-for>
+        </div>
+        <div style="position: absolute; inset: 0; border-radius: 8px; overflow: hidden; pointer-events: none;">
+          <div style="position: absolute; top: 0; bottom: 0; left: {{t.selLeft}}%; width: {{t.selWidth}}%; border: 2px solid var(--accent); border-radius: 6px; box-shadow: 0 0 0 9999px rgba(0, 0, 0, 0.5);"></div>
+          <div style="position: absolute; top: 0; bottom: 0; left: {{t.posPct}}%; width: 2px; background: #ffffff;"></div>
+        </div>
+        <input type="range" min="0" max="{{t.max}}" step="1" value="{{t.a}}" onChange="{{t.onRangeA}}" aria-label="Trim start">
+        <input type="range" min="0" max="{{t.max}}" step="1" value="{{t.b}}" onChange="{{t.onRangeB}}" aria-label="Trim end">
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px;">
+        <label style="display: flex; flex-direction: column; gap: 4px;"><span class="lbl">Start</span><input class="field mono" value="{{t.start}}" onChange="{{t.onStart}}" placeholder="HH:MM:SS"></label>
+        <label style="display: flex; flex-direction: column; gap: 4px;"><span class="lbl">End</span><input class="field mono" value="{{t.end}}" onChange="{{t.onEnd}}" placeholder="HH:MM:SS"></label>
+        <button class="btn sm" onClick="{{t.startHere}}">Start at playhead</button>
+        <button class="btn sm" onClick="{{t.endHere}}">End at playhead</button>
+      </div>
+      <sc-if value="{{t.hasChapters}}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+          <sc-for list="{{t.chapters}}" as="ch" hint-placeholder-count="4"><button class="lchip" onClick="{{ch.pick}}" style="height: 28px; font-size: 12px;">{{ch.label}}</button></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{t.isMp4}}" hint-placeholder-val="{{ true }}">
+        <div class="segbar" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <button class="seg {{t.fastCls}}" onClick="{{t.setFast}}">Fast cut</button>
+          <button class="seg {{t.preciseCls}}" onClick="{{t.setPrecise}}">Precise cut</button>
+        </div>
+        <span class="note">{{t.modeNote}}</span>
+      </sc-if>
+      <sc-if value="{{t.isMp3}}" hint-placeholder-val="{{ false }}"><span class="note">MP3 cuts are always exact to the second.</span></sc-if>
+      <sc-if value="{{t.hasErr}}" hint-placeholder-val="{{ false }}"><div role="alert" style="font-size: 12px; color: var(--danger);">{{t.err}}</div></sc-if>
+      <sc-if value="{{t.noErr}}" hint-placeholder-val="{{ true }}"><div class="note mono" style="color: var(--text);">{{t.line}}</div></sc-if>
+      <div style="display: flex; justify-content: space-between; gap: 8px;">
+        <button class="btn" onClick="{{t.reset}}">Remove trim</button>
+        <button class="btn btn-primary" onClick="{{t.apply}}" disabled="{{t.hasErr}}">Apply</button>
+      </div>
+    </sc-if>
+  </div>
+</sc-if>
+
+<sc-if value="{{drawerOpen}}" hint-placeholder-val="{{ false }}">
+  <div style="position: fixed; inset: 0; z-index: 55;">
+    <button aria-label="Close downloads" onClick="{{closeDrawer}}" style="position: absolute; inset: 0; border: 0; padding: 0; margin: 0; background: rgba(8, 8, 14, 0.45); cursor: default;"></button>
+    <aside role="dialog" aria-label="Downloads" style="position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 440px; background: var(--surface); border-left: 1px solid var(--border); box-shadow: var(--shadow-lg); display: flex; flex-direction: column;">
+      <div style="padding: 16px; display: flex; flex-direction: column; gap: 12px; border-bottom: 1px solid var(--border);">
+        <div class="srow">
+          <span style="font-weight: 700; font-size: 16px;">Downloads</span>
+          <button class="icon-btn" onClick="{{closeDrawer}}" aria-label="Close downloads" style="width: 30px; height: 30px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+        </div>
+        <div class="segbar" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+          <button class="seg {{tabActiveCls}}" onClick="{{showActive}}">In progress ({{busyCount}})</button>
+          <button class="seg {{tabHistCls}}" onClick="{{showHist}}">History ({{histCount}})</button>
+        </div>
+        <sc-if value="{{isHistTab}}" hint-placeholder-val="{{ false }}">
+          <input class="field" value="{{histQuery}}" onChange="{{onHistQuery}}" placeholder="Search past downloads" aria-label="Search past downloads">
+        </sc-if>
+      </div>
+      <div style="flex: 1; overflow-y: auto; padding: 12px 16px; display: flex; flex-direction: column; gap: 8px;">
+        <sc-if value="{{drawerEmpty}}" hint-placeholder-val="{{ false }}"><div class="note" style="padding: 24px; text-align: center;">{{drawerEmptyText}}</div></sc-if>
+        <sc-for list="{{drawerItems}}" as="d" hint-placeholder-count="3">
+          <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 8px; border: 1px solid var(--border); border-radius: 10px;">
+            <div style="width: 64px; height: 36px; border-radius: 6px; background: linear-gradient(135deg, {{d.c1}} 0 58%, {{d.c2}} 58% 100%);"></div>
+            <div style="min-width: 0; display: flex; flex-direction: column; gap: 3px;">
+              <div style="font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{{d.title}}</div>
+              <div class="note" style="font-size: 11.5px;">{{d.desc}}</div>
+              <sc-if value="{{d.isBusy}}" hint-placeholder-val="{{ false }}"><div style="height: 5px; border-radius: 3px; background: var(--surface2); overflow: hidden;"><div style="height: 100%; width: {{d.pct}}%; background: var(--accent);"></div></div></sc-if>
+              <div class="note mono" style="font-size: 11px;">{{d.line}}</div>
+            </div>
+            <div style="display: flex; gap: 4px;">
+              <button class="btn sm" onClick="{{d.action}}">{{d.actionLabel}}</button>
+              <sc-if value="{{d.canRemove}}" hint-placeholder-val="{{ false }}">
+                <button class="icon-btn" onClick="{{d.remove}}" aria-label="Remove {{d.title}} from history" style="width: 30px; height: 30px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"></path></svg></button>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+      <div class="srow" style="padding: 12px 16px; border-top: 1px solid var(--border);">
+        <span class="note">History is kept on this PC until you clear it.</span>
+        <button class="btn sm" onClick="{{clearHistory}}">Clear history</button>
+      </div>
+    </aside>
+  </div>
+</sc-if>
+
+<sc-if value="{{settingsOpen}}" hint-placeholder-val="{{ false }}">
+  <div style="position: fixed; inset: 0; z-index: 60; display: flex; align-items: flex-start; justify-content: center; padding: 40px 16px; overflow-y: auto;">
+    <button aria-label="Close settings" onClick="{{closeSettings}}" style="position: fixed; inset: 0; border: 0; padding: 0; margin: 0; background: rgba(8, 8, 14, 0.5); cursor: default;"></button>
+    <div class="card" role="dialog" aria-modal="true" aria-label="Settings" style="position: relative; width: 100%; max-width: 600px; padding: 20px; display: flex; flex-direction: column; gap: 18px; box-shadow: var(--shadow-lg);">
+      <div class="srow">
+        <span style="font-weight: 700; font-size: 17px;">Settings</span>
+        <button class="icon-btn" onClick="{{closeSettings}}" aria-label="Close settings" style="width: 30px; height: 30px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"></path></svg></button>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <span class="h">Look</span>
+        <div class="srow">
+          <span class="note" style="color: var(--text);">Layout</span>
+          <div class="segbar" style="grid-template-columns: repeat(2, minmax(0, 1fr)); width: 240px;">
+            <button class="seg {{tableCls}}" onClick="{{setTable}}">Table</button>
+            <button class="seg {{studioCls}}" onClick="{{setStudio}}">Studio</button>
+          </div>
+        </div>
+        <div class="srow">
+          <span class="note" style="color: var(--text);">Colour</span>
+          <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr)); width: 240px;">
+            <sc-for list="{{palettes}}" as="p" hint-placeholder-count="3"><button class="seg {{p.cls}}" onClick="{{p.pick}}"><span style="width: 10px; height: 10px; border-radius: 50%; background: {{p.sw}};"></span>{{p.label}}</button></sc-for>
+          </div>
+        </div>
+        <div class="srow">
+          <span class="note" style="color: var(--text);">Theme</span>
+          <div class="segbar" style="grid-template-columns: repeat(2, minmax(0, 1fr)); width: 240px;">
+            <button class="seg {{themeLightCls}}" onClick="{{setLight}}">Light</button>
+            <button class="seg {{themeDarkCls}}" onClick="{{setDark}}">Dark</button>
+          </div>
+        </div>
+        <div class="srow">
+          <label for="mzv-font" class="note" style="color: var(--text);">Font</label>
+          <select id="mzv-font" class="field" value="{{fontSel}}" onChange="{{onFont}}" style="height: 34px; width: 240px;">
+            <option value="Inter">Inter (default)</option>
+            <option value="Segoe UI">Segoe UI (Windows)</option>
+            <option value="Roboto">Roboto</option>
+            <option value="Open Sans">Open Sans</option>
+            <option value="Nunito">Nunito</option>
+            <option value="Source Sans 3">Source Sans 3</option>
+            <option value="other">Other installed font…</option>
+          </select>
+        </div>
+        <sc-if value="{{fontIsOther}}" hint-placeholder-val="{{ false }}"><div class="note" style="text-align: right;">{{fontOtherNote}}</div></sc-if>
+        <div class="srow">
+          <span class="note" style="color: var(--text);">Text size</span>
+          <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr)); width: 240px;"><sc-for list="{{sizeOpts}}" as="sz" hint-placeholder-count="3"><button class="seg {{sz.cls}}" onClick="{{sz.pick}}">{{sz.label}}</button></sc-for></div>
+        </div>
+        <div class="note">Font and size apply to both layouts and all three colours. (In this mockup only part of the text resizes; the real app scales all of it.)</div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <span class="h">Where finished files go</span>
+        <button class="choice {{saveChromeCls}}" onClick="{{setSaveChrome}}" aria-pressed="{{saveChrome}}">
+          <span class="radio"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-weight: 600;">A · Through Chrome</span><span class="note">Files show in Chrome’s download bubble and land in Chrome’s download folder. This tab must be open: files that finish while it’s closed wait until you open it again. Can’t make playlist folders.</span></span>
+        </button>
+        <button class="choice {{saveFolderCls}}" onClick="{{setSaveFolder}}" aria-pressed="{{saveFolder}}">
+          <span class="radio"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-weight: 600;">B · My folder (default)</span><span class="note">Everything goes straight into one folder you pick once. No pop-ups, and it works with this tab closed.</span></span>
+        </button>
+        <sc-if value="{{saveFolder}}" hint-placeholder-val="{{ false }}">
+          <div style="display: flex; gap: 8px; align-items: center; padding-left: 38px;">
+            <div class="field mono" style="flex: 1; min-width: 0; display: flex; align-items: center; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">{{folder}}</div>
+            <button class="btn" onClick="{{pickFolder}}">Change…</button>
+          </div>
+        </sc-if>
+        <button class="choice {{saveAskCls}}" onClick="{{setSaveAsk}}" aria-pressed="{{saveAsk}}">
+          <span class="radio"></span>
+          <span style="display: flex; flex-direction: column; gap: 2px;"><span style="font-weight: 600;">C · Ask each time</span><span class="note">Clicking Download opens one Windows “Select folder” window, and everything from that click goes there (one window for a whole playlist).</span></span>
+        </button>
+        <div class="srow" style="margin-top: 4px;">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">New playlists get their own folder</span><span class="note">Off by default. Switch it for one playlist with “Own folder” above the list.</span><span class="note mono" style="font-size: 11.5px;">{{subNote}}</span></span>
+          <button class="switch {{subCls}}" role="switch" aria-checked="{{subOn}}" aria-label="New playlists get their own folder" disabled="{{subDisabled}}" onClick="{{toggleSub}}"><span class="knob"></span></button>
+        </div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <span class="h">File names</span>
+        <div class="field mono" style="display: flex; align-items: center; font-size: 12px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis;">{{nameEx1}}</div>
+        <div class="note">Trimmed clips keep the same name (no times added); if the name is taken, the rule below applies.</div>
+        <div class="note">Subtitles: <span class="mono" style="color: var(--text);">{{nameEx3}}</span> · Lyrics: <span class="mono" style="color: var(--text);">{{nameEx4}}</span></div>
+        <div class="note">“ - Topic” is dropped from music channel names. Characters Windows doesn’t allow, like : ? /, are swapped for safe look-alikes.</div>
+        <div class="srow" style="margin-top: 4px;">
+          <span class="note" style="color: var(--text);">If a file with that name already exists</span>
+          <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr)); width: 260px;"><sc-for list="{{existsOpts}}" as="x" hint-placeholder-count="3"><button class="seg {{x.cls}}" onClick="{{x.pick}}">{{x.label}}</button></sc-for></div>
+        </div>
+        <div class="note mono" style="font-size: 11.5px;">{{existsNote}}</div>
+      </div>
+
+      <div style="display: flex; flex-direction: column; gap: 12px; padding-top: 16px; border-top: 1px solid var(--border);">
+        <div class="srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Save lyrics as</span><span class="note">For MP3s whose Lyrics switch is on. Lyrics come from the video’s own YouTube subtitles, uploaded or auto-generated.</span></span>
+          <div class="segbar" style="grid-template-columns: repeat(3, minmax(0, 1fr)); width: 290px; flex: 0 0 auto;"><sc-for list="{{lyrAsOpts}}" as="la" hint-placeholder-count="3"><button class="seg {{la.cls}}" onClick="{{la.pick}}">{{la.label}}</button></sc-for></div>
+        </div>
+        <div class="note" style="margin-top: -6px;">{{lyrAsNote}}</div>
+        <div class="srow">
+          <span class="note" style="color: var(--text); font-weight: 600; font-size: 13px;">Downloads at once</span>
+          <div class="segbar" style="grid-template-columns: repeat(4, minmax(0, 1fr)); width: 200px;"><sc-for list="{{parOpts}}" as="pp" hint-placeholder-count="4"><button class="seg {{pp.cls}}" onClick="{{pp.pick}}">{{pp.label}}</button></sc-for></div>
+        </div>
+        <div class="srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Windows notification when a batch finishes</span><span class="note">Downloads keep going if you close the tab.</span></span>
+          <button class="switch {{notifyCls}}" role="switch" aria-checked="{{notifyOn}}" aria-label="Windows notification when a batch finishes" onClick="{{toggleNotify}}"><span class="knob"></span></button>
+        </div>
+        <div class="srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">Update the engine automatically</span><span class="note">Gets the newest yt-dlp each time the app starts.</span></span>
+          <span style="display: flex; align-items: center; gap: 10px;">
+            <button class="btn sm" onClick="{{checkEngine}}">Update now</button>
+            <button class="switch {{autoUpdCls}}" role="switch" aria-checked="{{autoUpd}}" aria-label="Update the engine automatically" onClick="{{toggleAutoUpd}}"><span class="knob"></span></button>
+          </span>
+        </div>
+        <div class="srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">YouTube cookies (optional)</span><span class="note">Only needed for age-restricted videos or if YouTube asks you to sign in.</span></span>
+          <button class="btn sm" onClick="{{chooseCookies}}">Choose cookies.txt…</button>
+        </div>
+        <div class="srow">
+          <span class="note" style="color: var(--text); font-weight: 600; font-size: 13px;">When the app opens</span>
+          <div class="segbar" style="grid-template-columns: repeat(2, minmax(0, 1fr)); width: 240px;"><sc-for list="{{openOpts}}" as="oo" hint-placeholder-count="2"><button class="seg {{oo.cls}}" onClick="{{oo.pick}}">{{oo.label}}</button></sc-for></div>
+        </div>
+        <div class="note" style="margin-top: -6px;">{{openNote}}</div>
+        <div class="srow">
+          <span style="display: flex; flex-direction: column;"><span style="font-weight: 600; font-size: 13px;">App data</span><span class="note">Settings, history, logs and unfinished downloads, kept inside the app’s own folder.</span></span>
+          <span class="note mono" style="font-size: 11px; text-align: right;">D:\Projects\My\YT_Downloader_Cut_Convert\data</span>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end;"><button class="btn btn-primary" onClick="{{closeSettings}}">Done</button></div>
+    </div>
+  </div>
+</sc-if>
+
+<sc-if value="{{hasToast}}" hint-placeholder-val="{{ false }}">
+  <div role="status" style="position: fixed; left: 24px; bottom: 24px; z-index: 80; max-width: 560px; padding: 10px 16px; border-radius: 10px; background: var(--toast-bg); color: var(--toast-text); font-size: 13px; box-shadow: var(--shadow-lg);">{{toast}}</div>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"layout":{"editor":"enum","options":["table","studio"],"default":"table"},"palette":{"editor":"enum","options":["violet","blue","teal"],"default":"violet"},"$preview":{"width":1440,"height":1300}}'>
+const APP_NAME = 'MZV YT Downloader';
+const PALETTES = [{ id: 'blue', label: 'Blue', sw: '#2563eb' }, { id: 'violet', label: 'Violet', sw: '#5746d6' }, { id: 'teal', label: 'Teal', sw: '#0f9488' }];
+const TALK_SUBS = [
+  { code: 'en', name: 'English', kinds: ['Uploaded', 'Auto-generated'] },
+  { code: 'es', name: 'Spanish', kinds: ['Uploaded'] },
+  { code: 'fr', name: 'French', kinds: ['Uploaded'] },
+  { code: 'hi', name: 'Hindi', kinds: ['Auto-translated'] },
+  { code: 'ur', name: 'Urdu', kinds: ['Auto-translated'] },
+  { code: 'ar', name: 'Arabic', kinds: ['Auto-translated'] }
+];
+const LYRIC_SUBS = [{ code: 'en', name: 'English', kinds: ['Uploaded'] }];
+const AUTO_ONLY = [{ code: 'en', name: 'English', kinds: ['Auto-generated'] }, { code: 'hi', name: 'Hindi', kinds: ['Auto-translated'] }];
+const AUTO_MUSIC = [{ code: 'en', name: 'English', kinds: ['Auto-generated · only “[Music]”'] }];
+const VIDEOS = [
+  { id: 'v1', title: 'Rainy Window — Lo-fi Beats to Study To', channel: 'Quiet Hours', dur: 240, maxH: 1080, fps60: true, up: 20260912, tracks: AUTO_MUSIC, lyr: null, musicOnly: true, c1: '#34426a', c2: '#e0a46c' },
+  { id: 'v2', title: 'Midnight Tram — Chillhop Mix', channel: 'Quiet Hours', dur: 233, maxH: 1080, fps60: false, up: 20260830, tracks: [], lyr: null, c1: '#1f3b3a', c2: '#7fc8a9' },
+  { id: 'v3', title: 'How Jet Engines Actually Work', channel: 'Plain Mechanics', dur: 761, maxH: 2160, fps60: false, up: 20261002, tracks: TALK_SUBS, lyr: 'up', c1: '#2b2d42', c2: '#ef8354' },
+  { id: 'v4', title: 'Neon Hearts (Official Audio)', channel: 'Mira Vale - Topic', dur: 204, maxH: 1080, fps60: false, up: 20260718, tracks: [], lyr: null, c1: '#3d1f4f', c2: '#ff6fa3' },
+  { id: 'v5', title: 'Learn Python Decorators in 9 Minutes', channel: 'Code Desk', dur: 552, maxH: 1080, fps60: false, up: 20261021, tracks: TALK_SUBS.slice(0, 3), lyr: 'up', c1: '#12355b', c2: '#ffd166' },
+  { id: 'v6', title: 'Ocean Drift — Ambient Piano', channel: 'Quiet Hours', dur: 158, maxH: 720, fps60: false, up: 20260605, tracks: [], lyr: null, c1: '#0b3c49', c2: '#9ad1d4' },
+  { id: 'v7', title: 'Night Market Street Food Tour', channel: 'Wander Plates', dur: 1085, maxH: 2160, fps60: true, up: 20260927, tracks: AUTO_ONLY, lyr: 'auto', c1: '#4a2c1d', c2: '#f2b134' },
+  { id: 'v8', title: 'Canyon Flight — 4K Drone Footage', channel: 'Skyline Films', dur: 357, maxH: 2160, fps60: true, up: 20260514, tracks: [], lyr: null, c1: '#5c3d2e', c2: '#e8c39e' },
+  { id: 'v9', title: 'Paper Planes — Acoustic Session (Live)', channel: 'Room 7 Sessions', dur: 211, maxH: 720, fps60: false, up: 20260409, tracks: LYRIC_SUBS, lyr: 'up', c1: '#2f3e46', c2: '#cad2c5' },
+  { id: 'v10', title: 'Desk Setup Tour 2026', channel: 'Code Desk', dur: 466, maxH: 1440, fps60: true, up: 20261029, tracks: TALK_SUBS.slice(0, 2), lyr: 'up', c1: '#22223b', c2: '#9a8c98' }
+];
+const PRIVATE = { id: 'v11', unavailable: true, title: 'Private video', channel: '', reason: 'This video is private, so it will be skipped.', dur: 0, up: 0, tracks: [], c1: '#555555', c2: '#777777' };
+const LIST = VIDEOS.slice(0, 7).concat([PRIVATE], VIDEOS.slice(7));
+const CHANNEL = { name: 'Quiet Hours', link: 'https://www.youtube.com/@QuietHours', totals: { videos: 1284, shorts: 212, live: 37 } };
+const TAB_LABEL = { videos: 'Videos', shorts: 'Shorts', live: 'Live' };
+const TAB_NOUN = { videos: 'videos', shorts: 'Shorts', live: 'past live streams' };
+const FIRST_PAGE = 15, NEXT_PAGE = 50;
+const MOODS = ['Rainy Window', 'Midnight Tram', 'Ocean Drift', 'Paper Lanterns', 'Slow Sunday', 'City Lights', 'Warm Coffee', 'Night Bus', 'Snow Day', 'Golden Hour'];
+const SWATCH = [['#34426a', '#e0a46c'], ['#1f3b3a', '#7fc8a9'], ['#0b3c49', '#9ad1d4'], ['#3d1f4f', '#ff6fa3'], ['#2f3e46', '#cad2c5'], ['#22223b', '#9a8c98']];
+function chanVideos(tab, from, count) {
+  const total = CHANNEL.totals[tab], out = [];
+  for (let i = from; i < Math.min(from + count, total); i++) {
+    const n = total - i, mood = MOODS[i % MOODS.length], sw = SWATCH[i % SWATCH.length];
+    const d = new Date(Date.UTC(2026, 10, 5) - i * (tab === 'shorts' ? 2 : (tab === 'live' ? 9 : 3)) * 86400000);
+    const up = d.getUTCFullYear() * 10000 + (d.getUTCMonth() + 1) * 100 + d.getUTCDate();
+    const title = tab === 'shorts' ? mood + ' — 30-second loop #' + n : (tab === 'live' ? 'Live: late-night ' + mood.toLowerCase() + ' stream #' + n : mood + ' — Lo-fi Session #' + n);
+    const dur = tab === 'shorts' ? 20 + (i * 7) % 40 : (tab === 'live' ? 5400 + (i * 613) % 3600 : 150 + (i * 97) % 180);
+    out.push({ id: 'c' + tab[0] + n, title: title, channel: CHANNEL.name, dur: dur, maxH: 1080, fps60: tab === 'live', up: up, tracks: [], lyr: null, c1: sw[0], c2: sw[1] });
+  }
+  return out;
+}
+const CHAPTERS = {
+  v3: [['Intro', 0], ['Intake & compression', 72], ['Combustion', 255], ['Turbine & exhaust', 430], ['Why it’s efficient', 610]],
+  v7: [['Intro', 0], ['Dumplings', 95], ['Grill alley', 380], ['Desserts', 720], ['Verdict', 980]]
+};
+const MP4_HI = [['2160p60', '2160p 60fps (4K)', 2160, true], ['2160p', '2160p (4K)', 2160, false], ['1440p60', '1440p 60fps (2K)', 1440, true], ['1440p', '1440p (2K)', 1440, false]];
+const MP4_STD = [['1080p60', '1080p 60fps', 1080, true], ['1080p', '1080p', 1080, false], ['720p60', '720p 60fps', 720, true], ['720p', '720p', 720, false], ['480p', '480p', 480, false], ['360p', '360p', 360, false], ['240p', '240p', 240, false], ['144p', '144p', 144, false]];
+const MP4_ALL = MP4_HI.concat(MP4_STD);
+const BR = { '2160p60': 20, '2160p': 14, '1440p60': 10, '1440p': 7, '1080p60': 4.5, '1080p': 2.8, '720p60': 2.5, '720p': 1.5, '480p': 0.8, '360p': 0.5, '240p': 0.3, '144p': 0.15 };
+const AUD = ['320', '256', '192', '160', '128', '96', '64'];
+const FONT_PX = { small: 13, normal: 14, large: 15.5 };
+const FMTS = ['srt', 'vtt', 'ass', 'lrc'];
+const PUTS = [['off', 'Off'], ['embed', 'Embed'], ['burn', 'Burn in']];
+const PUT_NOTE = {
+  off: 'The video downloads without subtitles inside. Use Download now if you want the files.',
+  embed: 'Added inside the MP4 as tracks you switch on and off in your player. All ticked languages go in.',
+  burn: 'Drawn onto the picture for good, so it shows on any player, phone or TV, but can’t be turned off. Uses the first ticked language. Re-encodes on your graphics card: roughly 1 extra minute per 10 minutes of 1080p.'
+};
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const DEMO_INPUT = 'https://www.youtube.com/playlist?list=PLdemo42StudyMix\nhttps://www.youtube.com/watch?v=Jt8vQ2mLp0s&list=PLdemo77Travel\nhttps://www.youtube.com/shorts/Qm4dT7cLx2A';
+const SEED = [
+  { key: 'h1', rowId: null, title: 'Ocean Drift — Ambient Piano', desc: 'MP3 · 128 kbps · 2.5 MB · artwork', size: 2.5, progress: 100, status: 'done', speed: 0, when: 'Yesterday, 20:58', c1: '#0b3c49', c2: '#9ad1d4' },
+  { key: 'h2', rowId: null, title: 'Desk Setup Tour 2025', desc: 'MP4 · 1080p 60fps · 212 MB · subtitles embedded · artwork', size: 212, progress: 100, status: 'done', speed: 0, when: 'Yesterday, 21:14', c1: '#22223b', c2: '#c9ada7' },
+  { key: 'h3', rowId: null, title: 'Learn Git Rebase in 6 Minutes — English subtitles', desc: '1 file · .srt', size: 0.1, progress: 100, status: 'done', speed: 0, when: 'Mon, 18:22', c1: '#12355b', c2: '#8ecae6' }
+];
+const NOOP = () => {};
+const EMPTY = { mp4: [], mp3: [], langs: [], fmts: [], puts: [], strip: [], chapters: [], thumbs: [], togglePlay: NOOP, onScrub: NOOP, onRangeA: NOOP, onRangeB: NOOP, onStart: NOOP, onEnd: NOOP, startHere: NOOP, endHere: NOOP, setFast: NOOP, setPrecise: NOOP, reset: NOOP, apply: NOOP, toggleCompat: NOOP, toggleLrc: NOOP, dlNow: NOOP, download: NOOP, cancel: NOOP, toggleArt: NOOP, single: NOOP };
+
+function pad(n) { return String(n).padStart(2, '0'); }
+function hms(t) { t = Math.max(0, Math.round(t)); return pad(Math.floor(t / 3600)) + ':' + pad(Math.floor((t % 3600) / 60)) + ':' + pad(t % 60); }
+function shortDur(t) { const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), s = t % 60; return (h ? h + ':' + pad(m) : String(m)) + ':' + pad(s); }
+function parseHms(str) {
+  const t = String(str || '').trim();
+  if (!/^\d{1,3}(:\d{1,2}){0,2}$/.test(t)) return null;
+  const p = t.split(':').map(Number);
+  for (let i = 1; i < p.length; i++) { if (p[i] > 59) return null; }
+  return p.reduce((a, x) => a * 60 + x, 0);
+}
+function fmtDate(n) { const y = Math.floor(n / 10000), m = Math.floor(n / 100) % 100, d = n % 100; return d + ' ' + MONTHS[m - 1] + ' ' + y; }
+function totalText(sec) { const h = Math.floor(sec / 3600), m = Math.round((sec % 3600) / 60); return h ? h + ' h ' + m + ' min' : m + ' min'; }
+function cleanChannel(c) { return String(c || '').replace(/ - Topic$/, ''); }
+function fileBase(r) { return r.title + ' - ' + cleanChannel(r.channel); }
+function optOf(key) { return MP4_ALL.find(o => o[0] === key) || null; }
+function hasQ(v, key) {
+  const o = optOf(key);
+  if (!o || o[2] > v.maxH) return false;
+  if (o[2] >= 720) return o[3] === !!v.fps60;
+  return !o[3];
+}
+function fallbackQ(v, key) {
+  if (hasQ(v, key)) return key;
+  const o = optOf(key);
+  const top = o ? o[2] : 1080;
+  const c = MP4_ALL.filter(x => x[2] <= top && hasQ(v, x[0])).sort((a, b) => b[2] - a[2]);
+  return c.length ? c[0][0] : '360p';
+}
+function qLabel(kind, q) { if (kind === 'mp3') return 'MP3 · ' + q + ' kbps'; const o = optOf(q); return 'MP4 · ' + (o ? o[1] : q); }
+function sizeMB(kind, q, dur) { if (kind === 'mp3') return Number(q) * dur / 8000; return ((BR[q] || 1) + 0.13) * dur / 8; }
+function fmtSize(mb) { if (mb >= 1000) return (mb / 1024).toFixed(2) + ' GB'; if (mb >= 10) return Math.round(mb) + ' MB'; return mb.toFixed(1) + ' MB'; }
+function clipDur(r) { return r.trim ? r.trim.e - r.trim.s : r.dur; }
+function rowSize(r) { return sizeMB(r.kind, r.q, clipDur(r)); }
+function firstLang(r) { const up = r.tracks.find(t => t.kinds.indexOf('Uploaded') >= 0); const t = up || r.tracks[0]; return t ? t.code : 'en'; }
+function stripFor(r) { const out = []; for (let i = 0; i < 12; i++) out.push({ bg: i % 3 === 1 ? r.c2 : r.c1, op: (0.55 + ((i * 37) % 45) / 100).toFixed(2) }); return out; }
+function makeRows(list, offset) {
+  const o = offset || 0;
+  return list.map((v, i) => v.unavailable
+    ? Object.assign({}, v, { idx: i + o, sel: false })
+    : Object.assign({}, v, { idx: i + o, kind: 'mp3', q: '128', art: true, sel: false, trim: null, compat: false, lrc: false, subs: { langs: v.tracks.length ? [firstLang(v)] : [], fmt: 'srt', put: 'off' } }));
+}
+function sortRows(rows, order) {
+  const a = rows.slice();
+  if (order === 'date') a.sort((x, y) => y.up - x.up);
+  else if (order === 'title') a.sort((x, y) => x.title.localeCompare(y.title));
+  else if (order === 'duration') a.sort((x, y) => x.dur - y.dur);
+  else a.sort((x, y) => x.idx - y.idx);
+  return a;
+}
+function parseLinks(text) {
+  return String(text || '').split(/[\s,]+/).filter(Boolean).map(raw => {
+    let type = 'bad';
+    if (/youtube\.com|youtu\.be/.test(raw)) {
+      const hasList = /[?&]list=/.test(raw), hasV = /[?&]v=|youtu\.be\//.test(raw);
+      if (/\/shorts\//.test(raw)) type = 'short';
+      else if (/\/live\//.test(raw)) type = 'live';
+      else if (/\/@|\/channel\/|\/c\//.test(raw)) type = 'channel';
+      else if (hasList && hasV) type = 'mixed';
+      else if (hasList) type = 'playlist';
+      else if (hasV) type = 'video';
+    }
+    return { raw: raw, type: type };
+  });
+}
+function dlDesc(r, lyr) {
+  return qLabel(r.kind, r.q) + ' · ' + fmtSize(rowSize(r))
+    + (r.trim ? ' · ' + hms(r.trim.s) + '–' + hms(r.trim.e) : '')
+    + (r.kind === 'mp4' && r.subs.put !== 'off' && r.tracks.length ? ' · subtitles ' + (r.subs.put === 'burn' ? 'burned in' : 'embedded') : '')
+    + (r.kind === 'mp3' && r.lrc && lyr ? ' · lyrics' + (lyr === 'auto' ? ' (auto-generated)' : '') : '')
+    + (r.art ? ' · artwork' : '');
+}
+function eta(d) { const secs = (d.size * (100 - d.progress) / 100) / Math.max(d.speed, 0.5); return secs < 60 ? Math.ceil(secs) + ' s' : Math.ceil(secs / 60) + ' min'; }
+function advance(list, limit) {
+  let active = list.filter(d => d.status === 'active').length;
+  const promoted = list.slice().reverse().map(d => {
+    if (d.status === 'queued' && active < limit) { active++; return Object.assign({}, d, { status: 'active', speed: 4 + Math.random() * 5 }); }
+    return d;
+  }).reverse();
+  return promoted.map(d => {
+    if (d.status !== 'active') return d;
+    const speed = Math.max(2, Math.min(12, d.speed + (Math.random() - 0.5) * 2));
+    const inc = Math.min(12, Math.max(1.5, speed * 0.45 / Math.max(d.size, 1) * 100));
+    const p = d.progress + inc;
+    return p >= 100 ? Object.assign({}, d, { progress: 100, status: 'done', speed: 0, when: 'Just now' }) : Object.assign({}, d, { progress: p, speed: speed });
+  });
+}
+
+class Component extends DCLogic {
+  constructor(...args) {
+    super(...args);
+    const props = args[0] || {};
+    const rows = makeRows(LIST);
+    const by = (id) => rows.find(r => r.id === id);
+    const v3 = by('v3');
+    v3.kind = 'mp4'; v3.q = '1080p'; v3.trim = { s: 72, e: 255, mode: 'precise' };
+    v3.subs = { langs: ['en', 'es'], fmt: 'srt', put: 'embed' };
+    by('v9').lrc = true;
+    const v8 = by('v8'); v8.kind = 'mp4'; v8.q = '2160p60';
+    this.state = {
+      theme: props.theme === 'dark' ? 'dark' : 'light',
+      palette: PALETTES.some(p => p.id === props.palette) ? props.palette : 'violet',
+      layout: props.layout === 'studio' ? 'studio' : 'table',
+      input: DEMO_INPUT, mix: {}, loading: false, checkN: 99,
+      order: 'playlist', rows: rows, lastSel: null, listTitle: 'Study Mix', focus: 'v3',
+      pop: null, trimDraft: null, pos: 72, playing: false, batchQ: null,
+      defaults: { kind: 'mp3', q: '128', lang: 'keep', put: false, art: true },
+      drawerOpen: false, drawerTab: 'active', histQuery: '', settingsOpen: false,
+      settings: { save: 'folder', folder: 'D:\\Downloads\\YouTube', subfolder: false, exists: 'number', lyricsAs: 'lrc', parallel: 2, notify: true, autoUpdate: true, font: 'Inter', fontOther: false, textSize: 'normal', onOpen: 'last' },
+      listFolder: false, ownName: 'Study Mix', chan: null, chanTab: {},
+      downloads: [{ key: 'a1', rowId: 'v8', title: v8.title, desc: dlDesc(v8, null), size: rowSize(v8), progress: 37, status: 'active', speed: 6.2, when: 'Now', c1: v8.c1, c2: v8.c2 }].concat(SEED),
+      toast: ''
+    };
+  }
+  componentDidMount() { this.timer = setInterval(() => this.tick(), 450); }
+  componentWillUnmount() { clearInterval(this.timer); clearTimeout(this.toastT); clearTimeout(this.fetchT); clearTimeout(this.pasteT); }
+  componentDidUpdate(prev) {
+    const p = this.props || {};
+    if (!prev) return;
+    const patch = {};
+    if (prev.theme !== p.theme && (p.theme === 'light' || p.theme === 'dark')) patch.theme = p.theme;
+    if (prev.palette !== p.palette && PALETTES.some(x => x.id === p.palette)) patch.palette = p.palette;
+    if (prev.layout !== p.layout && (p.layout === 'table' || p.layout === 'studio')) { patch.layout = p.layout; patch.pop = null; }
+    if (Object.keys(patch).length) this.setState(patch);
+  }
+  tick() {
+    const s = this.state;
+    const patch = {};
+    let finished = false;
+    if (s.downloads.some(d => d.status === 'active' || d.status === 'queued')) {
+      patch.downloads = advance(s.downloads, s.settings.parallel);
+      finished = !patch.downloads.some(d => d.status === 'active' || d.status === 'queued');
+    }
+    if (s.playing) {
+      const r = this.previewRow();
+      if (!r) patch.playing = false;
+      else { const np = s.pos + 0.45; if (np >= r.dur) { patch.pos = r.dur; patch.playing = false; } else patch.pos = np; }
+    }
+    if (s.checkN < s.rows.length) patch.checkN = s.checkN + 1;
+    if (Object.keys(patch).length) this.setState(patch);
+    if (finished && s.settings.notify) this.showToast('All downloads finished. Windows also shows a notification, even if this tab is closed.');
+  }
+  showToast(msg) {
+    this.setState({ toast: msg });
+    clearTimeout(this.toastT);
+    this.toastT = setTimeout(() => this.setState({ toast: '' }), 4200);
+  }
+  rowById(id) { return this.state.rows.find(r => r.id === id) || null; }
+  avail() { return this.state.rows.filter(r => !r.unavailable); }
+  selected() { return this.state.rows.filter(r => !r.unavailable && r.sel); }
+  lyrOf(r) { if (!r || r.unavailable) return null; return r.lyr || null; }
+  lyrAsText() { const a = this.state.settings.lyricsAs; return a === 'mp3' ? 'the words go inside the MP3' : (a === 'both' ? 'saved as a .lrc file and inside the MP3' : 'saved as a .lrc file next to the MP3'); }
+  isChecked(r) { return r.idx < this.state.checkN; }
+  previewRow() {
+    const s = this.state;
+    if (s.layout !== 'studio') return s.pop && s.pop.type === 'trim' ? this.rowById(s.pop.id) : null;
+    if (this.selected().length >= 2) return null;
+    return this.rowById(s.focus);
+  }
+  patchRow(id, patch) { this.setState(st => ({ rows: st.rows.map(r => r.id === id ? Object.assign({}, r, patch) : r) })); }
+  patchRows(ids, fn) { this.setState(st => ({ rows: st.rows.map(r => ids.indexOf(r.id) >= 0 ? Object.assign({}, r, fn(r)) : r) })); }
+  patchSubs(ids, patch) { this.patchRows(ids, r => ({ subs: Object.assign({}, r.subs, typeof patch === 'function' ? patch(r) : patch) })); }
+  toggleSel(id, e, sorted) {
+    const shift = !!(e && e.nativeEvent && e.nativeEvent.shiftKey);
+    const s = this.state;
+    const cur = this.rowById(id);
+    const target = !(cur && cur.sel);
+    let ids = [id];
+    if (shift && s.lastSel) {
+      const a = sorted.findIndex(r => r.id === s.lastSel), b = sorted.findIndex(r => r.id === id);
+      if (a >= 0 && b >= 0) ids = sorted.slice(Math.min(a, b), Math.max(a, b) + 1).filter(r => !r.unavailable).map(r => r.id);
+    }
+    this.setState({ rows: s.rows.map(r => ids.indexOf(r.id) >= 0 ? Object.assign({}, r, { sel: target }) : r), lastSel: id, batchQ: null });
+  }
+  setLayout(l) {
+    const s = this.state;
+    const patch = { layout: l, pop: null, playing: false, trimDraft: null };
+    if (l === 'studio') {
+      let f = this.rowById(s.focus);
+      if (!f || f.unavailable) { f = this.avail()[0] || null; patch.focus = f ? f.id : null; }
+      patch.pos = f && f.trim ? f.trim.s : 0;
+    }
+    this.setState(patch);
+  }
+  studioFocus(id) {
+    const r = this.rowById(id);
+    if (!r || r.unavailable) return;
+    this.setState(st => ({ focus: id, trimDraft: null, pos: r.trim ? r.trim.s : 0, playing: false, rows: this.selected().length >= 2 ? st.rows.map(x => x.sel ? Object.assign({}, x, { sel: false }) : x) : st.rows }));
+  }
+  openPop(type, id, e) {
+    const btn = e && e.currentTarget;
+    const root = btn && btn.closest ? btn.closest('[data-root]') : null;
+    const W = type === 'trim' ? 470 : (type === 'subs' ? 380 : 330);
+    const H = type === 'trim' ? 660 : 540;
+    let x = 24, y = 200;
+    if (btn && root) {
+      const b = btn.getBoundingClientRect(), o = root.getBoundingClientRect();
+      x = b.left - o.left;
+      if (x + W > o.width - 12) x = b.right - o.left - W;
+      x = Math.max(12, x);
+      y = b.bottom - o.top + 8;
+      y = Math.max(70, Math.min(y, o.height - H - 12));
+    }
+    const st = { pop: { type: type, id: id, x: Math.round(x), y: Math.round(y), w: W } };
+    if (type === 'trim') {
+      const r = this.rowById(id);
+      st.trimDraft = { id: id, start: hms(r.trim ? r.trim.s : 0), end: hms(r.trim ? r.trim.e : r.dur), mode: r.trim ? r.trim.mode : 'precise' };
+      st.pos = r.trim ? r.trim.s : 0; st.playing = false;
+    }
+    this.setState(st);
+  }
+  pickQuality(mode, id, kind, key) {
+    if (mode === 'row') {
+      this.setState(st => ({ pop: st.layout === 'studio' ? st.pop : null, rows: st.rows.map(r => r.id === id ? Object.assign({}, r, { kind: kind, q: key }) : r) }));
+      return;
+    }
+    if (mode === 'defaults') { this.setState(st => ({ pop: null, defaults: Object.assign({}, st.defaults, { kind: kind, q: key }) })); return; }
+    const ids = this.selected().map(r => r.id);
+    this.setState(st => ({ batchQ: { kind: kind, q: key }, rows: st.rows.map(r => ids.indexOf(r.id) >= 0 ? Object.assign({}, r, { kind: kind, q: kind === 'mp4' ? fallbackQ(r, key) : key }) : r) }));
+  }
+  toggleW(r) {
+    if (!this.isChecked(r)) return;
+    if (r.kind === 'mp4') {
+      if (!r.tracks.length) return;
+      const on = r.subs.put !== 'off';
+      this.patchSubs([r.id], on ? { put: 'off' } : (r.subs.langs.length ? { put: 'embed' } : { put: 'embed', langs: [firstLang(r)] }));
+    } else if (this.lyrOf(r)) this.patchRow(r.id, { lrc: !r.lrc });
+  }
+  isPlaylist() { return this.state.listTitle !== 'Your links'; }
+  folderFor() { const set = this.state.settings; return set.folder + (this.state.listFolder && this.isPlaylist() ? (this.state.ownName ? '\\' + this.state.ownName : ', one folder per playlist and channel') : ''); }
+  whereText(n) {
+    const set = this.state.settings;
+    if (set.save === 'chrome') return (n > 1 ? 'Each file goes to Chrome as it finishes (Chrome asks once to allow several downloads).' : 'Chrome takes the file when it’s ready.') + ' Keep this tab open.';
+    if (set.save === 'folder') return 'Saving to ' + this.folderFor() + '.';
+    return 'A Windows “Select folder” window opens once for this batch' + (this.state.listFolder && this.isPlaylist() ? ', then ' + (this.state.ownName ? 'a “' + this.state.ownName + '” folder' : 'a folder for each playlist and channel') + ' is made inside it.' : '.');
+  }
+  queueRows(ids) {
+    ids = ids.filter(id => { const r = this.rowById(id); return r && !r.unavailable; });
+    if (!ids.length) return;
+    const now = Date.now();
+    this.setState(st => ({ downloads: ids.map((id, i) => {
+      const r = st.rows.find(x => x.id === id);
+      return { key: 'd' + now + '-' + i, rowId: id, title: r.title, desc: dlDesc(r, this.lyrOf(r)), size: rowSize(r), progress: 0, status: 'queued', speed: 0, when: 'Now', c1: r.c1, c2: r.c2 };
+    }).concat(st.downloads) }));
+    this.showToast((ids.length === 1 ? 'Added to downloads. ' : ids.length + ' videos added to downloads. ') + this.whereText(ids.length));
+  }
+  cancelRow(id) {
+    const d = this.state.downloads.find(x => x.rowId === id && (x.status === 'active' || x.status === 'queued'));
+    if (d) this.cancelKey(d.key);
+  }
+  cancelKey(key) {
+    this.setState(st => ({ downloads: st.downloads.filter(d => d.key !== key) }));
+    this.showToast('Download cancelled.');
+  }
+  again(key) {
+    const d = this.state.downloads.find(x => x.key === key);
+    if (!d) return;
+    this.setState(st => ({ downloads: [Object.assign({}, d, { key: 'r' + Date.now(), progress: 0, status: 'queued', speed: 0, when: 'Now' })].concat(st.downloads) }));
+    this.showToast('Added “' + d.title + '” to downloads again.');
+  }
+  doFetch(text) {
+    const links = parseLinks(text != null ? text : this.state.input);
+    const mix = this.state.mix;
+    const wantsList = links.some(l => l.type === 'playlist' || (l.type === 'mixed' && mix[l.raw] === 'playlist'));
+    const chanLink = links.find(l => l.type === 'channel') || null;
+    const vids = links.filter(l => l.type === 'video' || l.type === 'short' || l.type === 'live' || (l.type === 'mixed' && mix[l.raw] !== 'playlist')).length;
+    if (!wantsList && !chanLink && !vids) { this.showToast('Paste a YouTube video, playlist, Shorts or channel link first.'); return; }
+    this.setState({ loading: true, pop: null, playing: false });
+    clearTimeout(this.fetchT);
+    this.fetchT = setTimeout(() => {
+      const tab = chanLink ? (this.state.chanTab[chanLink.raw] || 'videos') : null;
+      let src = wantsList ? LIST.slice() : (chanLink ? [] : VIDEOS.slice(0, Math.min(vids, VIDEOS.length)));
+      if (chanLink) src = src.concat(chanVideos(tab, 0, FIRST_PAGE));
+      const rows = makeRows(src);
+      const first = rows.find(r => !r.unavailable);
+      const title = wantsList && chanLink ? 'Study Mix + ' + CHANNEL.name : (chanLink ? CHANNEL.name + ' · ' + TAB_LABEL[tab] : (wantsList ? 'Study Mix' : 'Your links'));
+      const ownName = wantsList && chanLink ? null : (chanLink ? CHANNEL.name : (wantsList ? 'Study Mix' : null));
+      this.setState({ loading: false, rows: rows, lastSel: null, listTitle: title, ownName: ownName, chan: chanLink ? { tab: tab, shown: Math.min(FIRST_PAGE, CHANNEL.totals[tab]) } : null, listFolder: (wantsList || !!chanLink) && this.state.settings.subfolder, checkN: 0, focus: first ? first.id : null, trimDraft: null, pos: 0, batchQ: null });
+      const n = rows.filter(r => !r.unavailable).length;
+      this.showToast('Found ' + n + ' videos' + (chanLink ? ' (the newest ' + FIRST_PAGE + ' ' + TAB_NOUN[tab] + ' from ' + CHANNEL.name + (wantsList ? ', plus the playlist' : '') + ')' : '') + ', all set to MP3 · 128 kbps. Checking each one for subtitles and lyrics…');
+    }, 1100);
+  }
+  loadMore() {
+    const c = this.state.chan;
+    if (!c) return;
+    const extra = chanVideos(c.tab, c.shown, NEXT_PAGE);
+    if (!extra.length) return;
+    this.setState(st => ({ rows: st.rows.concat(makeRows(extra, st.rows.length)), chan: Object.assign({}, c, { shown: c.shown + extra.length }) }));
+    this.showToast('Loaded ' + extra.length + ' more from ' + CHANNEL.name + '. Checking them in the background…');
+  }
+  pickTab(raw, tab) {
+    this.setState(st => ({ chanTab: Object.assign({}, st.chanTab, { [raw]: tab }) }));
+    if (this.state.chan) this.doFetch();
+  }
+  removeLink(raw) {
+    const parts = String(this.state.input).split(/[\s,]+/).filter(Boolean);
+    const i = parts.indexOf(raw);
+    if (i >= 0) parts.splice(i, 1);
+    this.setState({ input: parts.join('\n') });
+  }
+  subsNow(ids) {
+    const s = this.state;
+    const entries = [];
+    ids.forEach((id, i) => {
+      const r = this.rowById(id);
+      if (!r || r.unavailable) return;
+      const langs = r.subs.langs.filter(c => r.tracks.some(t => t.code === c));
+      const lyr = this.lyrOf(r);
+      if (langs.length) {
+        const names = r.tracks.filter(t => langs.indexOf(t.code) >= 0).map(t => t.name);
+        entries.push({ key: 's' + Date.now() + '-' + i, rowId: null, title: r.title + ' — ' + names.join(', ') + ' subtitles', desc: langs.length + (langs.length === 1 ? ' file' : ' files') + ' · .' + r.subs.fmt + (r.trim ? ' · trimmed part only, re-timed' : ''), size: 0.1, progress: 100, status: 'done', speed: 0, when: 'Just now', c1: r.c1, c2: r.c2 });
+      } else if (!r.tracks.length && lyr) {
+        entries.push({ key: 'l' + Date.now() + '-' + i, rowId: null, title: r.title + ' — lyrics', desc: '1 file · .lrc · from ' + (lyr === 'auto' ? 'auto-generated captions' : 'uploaded subtitles'), size: 0.1, progress: 100, status: 'done', speed: 0, when: 'Just now', c1: r.c1, c2: r.c2 });
+      }
+    });
+    if (!entries.length) { this.showToast('Tick at least one language first.'); return; }
+    this.setState({ pop: s.layout === 'studio' ? s.pop : null, downloads: entries.concat(s.downloads) });
+    this.showToast((entries.length === 1 ? 'Saved ' + entries[0].desc + '.' : 'Saved subtitle files for ' + entries.length + ' videos.') + ' Only the text was downloaded, not the video. ' + this.whereText(entries.length));
+  }
+  curDraft(r) {
+    const d = this.state.trimDraft;
+    if (d && d.id === r.id) return d;
+    return { id: r.id, start: hms(r.trim ? r.trim.s : 0), end: hms(r.trim ? r.trim.e : r.dur), mode: r.trim ? r.trim.mode : 'precise' };
+  }
+  setDraft(r, patch, live) {
+    const d = Object.assign({}, this.curDraft(r), patch);
+    const st = { trimDraft: d };
+    if (live) {
+      const a = parseHms(d.start), b = parseHms(d.end);
+      if (a !== null && b !== null && b <= r.dur && b > a) st.rows = this.state.rows.map(x => x.id === r.id ? Object.assign({}, x, { trim: (a === 0 && b === r.dur) ? null : { s: a, e: b, mode: d.mode } }) : x);
+    }
+    this.setState(st);
+  }
+  trimApply(r) {
+    const d = this.curDraft(r);
+    const a = parseHms(d.start), b = parseHms(d.end);
+    if (a === null || b === null || b > r.dur || b <= a) return;
+    const full = a === 0 && b === r.dur;
+    this.setState(st => ({ pop: null, playing: false, rows: st.rows.map(x => x.id === r.id ? Object.assign({}, x, { trim: full ? null : { s: a, e: b, mode: d.mode } }) : x) }));
+  }
+  trimReset(r, live) {
+    this.setState(st => ({ pop: live ? st.pop : null, playing: live ? st.playing : false, trimDraft: { id: r.id, start: hms(0), end: hms(r.dur), mode: 'precise' }, rows: st.rows.map(x => x.id === r.id ? Object.assign({}, x, { trim: null }) : x) }));
+  }
+  applyDefaults() {
+    const s = this.state;
+    const d = s.defaults;
+    const anySel = s.rows.some(r => r.sel && !r.unavailable);
+    let n = 0;
+    const rows = s.rows.map(r => {
+      if (r.unavailable || (anySel && !r.sel)) return r;
+      n++;
+      const patch = { art: d.art, kind: d.kind, q: d.kind === 'mp4' ? fallbackQ(r, d.q) : d.q };
+      const subs = Object.assign({}, r.subs);
+      if (d.lang !== 'keep' && r.tracks.some(t => t.code === d.lang)) subs.langs = [d.lang];
+      if (d.kind === 'mp4') subs.put = d.put && r.tracks.length ? 'embed' : 'off';
+      else patch.lrc = d.put && !!this.lyrOf(r);
+      if (subs.put !== 'off' && !subs.langs.length && r.tracks.length) subs.langs = [firstLang(r)];
+      patch.subs = subs;
+      return Object.assign({}, r, patch);
+    });
+    this.setState({ rows: rows });
+    this.showToast('Applied to ' + n + (n === 1 ? ' video.' : ' videos.') + (d.kind === 'mp4' ? ' Videos without that quality got the closest one below it.' : ''));
+  }
+
+  buildQ(mode, r, list) {
+    const s = this.state;
+    const bulk = mode !== 'row';
+    const cur = mode === 'row' ? { kind: r.kind, q: r.q } : (mode === 'defaults' ? { kind: s.defaults.kind, q: s.defaults.q } : (s.batchQ || { kind: '', q: '' }));
+    const dur = r ? clipDur(r) : 0;
+    const total = (kind, key) => list.reduce((a, x) => a + sizeMB(kind, kind === 'mp4' ? fallbackQ(x, key) : key, clipDur(x)), 0);
+    const sizeOf = (kind, key) => bulk ? (list.length ? '≈ ' + fmtSize(total(kind, key)) : '') : '≈ ' + fmtSize(sizeMB(kind, key, dur));
+    const pick = (kind, key) => () => this.pickQuality(mode, r ? r.id : null, kind, key);
+    const mp4 = MP4_ALL.filter(o => bulk || o[2] <= 1080 || hasQ(r, o[0])).map(o => {
+      const ok = bulk || hasQ(r, o[0]);
+      const on = cur.kind === 'mp4' && cur.q === o[0];
+      return { label: o[1], size: ok ? sizeOf('mp4', o[0]) : 'not offered', on: on, disabled: !ok, cls: on ? 'on' : '', pick: pick('mp4', o[0]) };
+    });
+    const mp3 = AUD.map(a => {
+      const on = cur.kind === 'mp3' && cur.q === a;
+      return { label: a + ' kbps' + (a === '128' ? ' · default' : ''), size: sizeOf('mp3', a), on: on, disabled: false, cls: on ? 'on' : '', pick: pick('mp3', a) };
+    });
+    const ho = cur.kind === 'mp4' ? optOf(cur.q) : null;
+    const hi = !!ho && ho[2] > 1080;
+    let note = cur.kind === 'mp3'
+      ? 'YouTube’s own audio is about 130–160 kbps, so 192 kbps and up mostly makes a bigger file. 128 kbps is fine for everyday listening.'
+      : (hi ? 'Above 1080p YouTube only has VP9/AV1 video. VLC and Chrome play it; turn on H.264 for older TVs and editors.' : 'Greyed-out qualities aren’t offered for this video. 4K and 2K show up at the top only when a video has them.');
+    if (bulk) note = 'Sizes are the total for ' + list.length + (list.length === 1 ? ' video' : ' videos') + '. A video without the chosen quality gets the closest one below it.';
+    return { mp4: mp4, mp3: mp3, note: note, bulk: bulk, showCompat: !bulk && hi, compat: !!(r && r.compat), compatCls: r && r.compat ? 'on' : '', toggleCompat: () => { if (r) this.patchRow(r.id, { compat: !r.compat }); } };
+  }
+  buildS(r) {
+    const lyr = this.lyrOf(r);
+    const ck = this.isChecked(r);
+    const has = r.tracks.length > 0;
+    const sub = r.subs;
+    const set = (patch) => this.patchSubs([r.id], patch);
+    const isMp4 = r.kind === 'mp4';
+    const lrcOn = !!(r.lrc && lyr && ck);
+    let lrcNote = 'Checking for lyrics…';
+    if (ck) {
+      if (lyr === 'up') lrcNote = 'From the creator’s own subtitles. ';
+      else if (lyr === 'auto') lrcNote = 'Auto-generated: made from YouTube’s automatic captions, so some words may be wrong. ';
+      else if (r.musicOnly) lrcNote = 'Its auto-generated captions only say “[Music]”, so there are no lyrics. Greyed out.';
+      else lrcNote = 'No lyrics found for this one, so it’s greyed out.';
+      if (lyr) lrcNote += lrcOn ? 'On: ' + this.lyrAsText() + ' (change this in Settings).' : 'Off until you turn it on.';
+    }
+    return {
+      has: has, none: !has,
+      headNote: has ? r.tracks.length + (r.tracks.length === 1 ? ' language' : ' languages') + ' on YouTube' : '',
+      noneText: !ck ? 'Checking…' : 'This video has no subtitles.',
+      langs: r.tracks.map(l => { const on = sub.langs.indexOf(l.code) >= 0; return { name: l.name, meta: l.kinds.join(' · '), on: on, cls: on ? 'on' : '', toggle: () => set({ langs: on ? sub.langs.filter(c => c !== l.code) : sub.langs.concat([l.code]) }) }; }),
+      fmts: FMTS.map(fm => ({ label: fm.toUpperCase(), cls: sub.fmt === fm ? 'on' : '', pick: () => set({ fmt: fm }) })),
+      isMp4: isMp4, isMp3: !isMp4,
+      puts: PUTS.map(x => ({ label: x[1], cls: (has ? sub.put : 'off') === x[0] ? 'on' : '', disabled: !has || !ck, pick: () => set(x[0] !== 'off' && !sub.langs.length && has ? { put: x[0], langs: [firstLang(r)] } : { put: x[0] }) })),
+      putNote: !has ? 'No subtitles to put in this video.' : PUT_NOTE[sub.put],
+      lrcOn: lrcOn, lrcCls: lrcOn ? 'on' : '', lrcDisabled: !lyr || !ck, lrcNote: lrcNote,
+      toggleLrc: () => this.patchRow(r.id, { lrc: !r.lrc }),
+      dlNow: () => this.subsNow([r.id]),
+      dlNowDisabled: has ? !sub.langs.length : !lyr,
+      dlNowLabel: has ? 'Download now' : 'Download lyrics now',
+      dlNowNote: has ? 'Download now saves just the ticked subtitle files (' + (r.trim ? 'only the trimmed part, re-timed' : 'whole video') + '). The video isn’t downloaded.' : (lyr ? 'Download now saves just the .lrc lyrics file.' : 'Nothing to download for this video.')
+    };
+  }
+  buildSBatch(list) {
+    const codes = [], names = {};
+    list.forEach(r => r.tracks.forEach(t => { if (codes.indexOf(t.code) < 0) { codes.push(t.code); names[t.code] = t.name; } }));
+    const ids = list.map(r => r.id);
+    const mp4s = list.filter(r => r.kind === 'mp4' && r.tracks.length);
+    const mp3All = list.filter(r => r.kind === 'mp3');
+    const mp3s = mp3All.filter(r => this.lyrOf(r) && this.isChecked(r));
+    const fmt = list[0] ? list[0].subs.fmt : 'srt';
+    const putNow = mp4s.length && mp4s.every(r => r.subs.put === mp4s[0].subs.put) ? mp4s[0].subs.put : '';
+    const lrcOn = mp3s.length > 0 && mp3s.every(r => r.lrc);
+    return {
+      has: codes.length > 0, none: codes.length === 0,
+      headNote: 'Videos without a ticked language just skip it.',
+      noneText: 'None of these videos has subtitles.',
+      langs: codes.map(c => {
+        const withIt = list.filter(r => r.tracks.some(t => t.code === c));
+        const on = withIt.every(r => r.subs.langs.indexOf(c) >= 0);
+        const wIds = withIt.map(r => r.id);
+        return { name: names[c], meta: withIt.length + ' of ' + list.length, on: on, cls: on ? 'on' : '', toggle: () => this.patchSubs(wIds, r => ({ langs: on ? r.subs.langs.filter(x => x !== c) : (r.subs.langs.indexOf(c) >= 0 ? r.subs.langs : r.subs.langs.concat([c])) })) };
+      }),
+      fmts: FMTS.map(fm => ({ label: fm.toUpperCase(), cls: fmt === fm ? 'on' : '', pick: () => this.patchSubs(ids, { fmt: fm }) })),
+      isMp4: true, isMp3: true,
+      puts: PUTS.map(x => ({ label: x[1], cls: putNow === x[0] ? 'on' : '', disabled: !mp4s.length, pick: () => this.patchSubs(mp4s.map(r => r.id), r => (x[0] !== 'off' && !r.subs.langs.length) ? { put: x[0], langs: [firstLang(r)] } : { put: x[0] }) })),
+      putNote: mp4s.length ? 'Applies to the ' + mp4s.length + ' ticked MP4' + (mp4s.length === 1 ? '' : 's') + ' that have subtitles.' : 'None of the ticked videos is an MP4 with subtitles.',
+      lrcOn: lrcOn, lrcCls: lrcOn ? 'on' : '', lrcDisabled: !mp3s.length,
+      toggleLrc: () => { const m = mp3s.map(r => r.id); this.patchRows(m, () => ({ lrc: !lrcOn })); },
+      lrcNote: mp3s.length ? 'Lyrics were found for ' + mp3s.length + ' of the ' + mp3All.length + ' ticked MP3s' + (mp3s.some(r => r.lyr === 'auto') ? ' (' + mp3s.filter(r => r.lyr === 'auto').length + ' auto-generated)' : '') + '. The others are skipped.' : 'No lyrics found for the ticked MP3s, so it’s greyed out.',
+      dlNow: () => this.subsNow(ids), dlNowDisabled: !codes.length, dlNowLabel: 'Download subtitles now',
+      dlNowNote: 'Saves just the subtitle files for every ticked video that has them. No videos are downloaded.'
+    };
+  }
+  buildT(r, live) {
+    const s = this.state;
+    const d = this.curDraft(r);
+    const a = parseHms(d.start), b = parseHms(d.end);
+    const A = a === null ? 0 : Math.min(a, r.dur), B = b === null ? r.dur : Math.min(b, r.dur);
+    let err = '';
+    if (a === null || b === null) err = 'Use HH:MM:SS (or MM:SS), for example 01:30.';
+    else if (b > r.dur) err = 'End is after the video ends (' + hms(r.dur) + ').';
+    else if (b <= a) err = 'End must be after start.';
+    const pos = Math.min(s.pos, r.dur);
+    const set = (patch) => this.setDraft(r, patch, live);
+    const ch = CHAPTERS[r.id] || [];
+    return {
+      c1: r.c1, c2: r.c2, durText: hms(r.dur), posText: hms(pos), pos: Math.round(pos), max: r.dur, posPct: (pos / r.dur * 100).toFixed(2),
+      playing: s.playing, notPlaying: !s.playing, playLabel: s.playing ? 'Pause preview' : 'Play preview',
+      togglePlay: () => this.setState(st => ({ playing: !st.playing, pos: st.pos >= r.dur ? A : st.pos })),
+      onScrub: (e) => { const v = Number(e.target.value); this.setState({ pos: v }); },
+      strip: stripFor(r), selLeft: (A / r.dur * 100).toFixed(2), selWidth: (Math.max(0, B - A) / r.dur * 100).toFixed(2),
+      a: A, b: B,
+      onRangeA: (e) => { const v = Number(e.target.value); set({ start: hms(Math.min(v, B - 1)) }); },
+      onRangeB: (e) => { const v = Number(e.target.value); set({ end: hms(Math.max(v, A + 1)) }); },
+      start: d.start, end: d.end,
+      onStart: (e) => { const v = e.target.value; set({ start: v }); },
+      onEnd: (e) => { const v = e.target.value; set({ end: v }); },
+      startHere: () => set({ start: hms(Math.min(pos, B - 1)) }),
+      endHere: () => set({ end: hms(Math.max(pos, A + 1)) }),
+      hasChapters: ch.length > 0,
+      chapters: ch.map((c, i) => { const cs = c[1], ce = i + 1 < ch.length ? ch[i + 1][1] : r.dur; return { label: c[0] + ' · ' + shortDur(cs) + '–' + shortDur(ce), pick: () => { set({ start: hms(cs), end: hms(ce) }); this.setState({ pos: cs }); } }; }),
+      isMp4: r.kind === 'mp4', isMp3: r.kind === 'mp3',
+      fastCls: d.mode === 'fast' ? 'on' : '', preciseCls: d.mode === 'precise' ? 'on' : '',
+      setFast: () => set({ mode: 'fast' }), setPrecise: () => set({ mode: 'precise' }),
+      modeNote: d.mode === 'fast' ? 'No re-encoding, so no quality loss, but the cut lands on the nearest keyframe and can be a second or two early.' : 'Exact to the frame. Only the clip is re-encoded, on your graphics card, so it takes a few extra seconds.',
+      hasErr: !!err, noErr: !err, err: err,
+      line: err ? '' : 'Clip ' + hms(b - a) + ' · ≈ ' + fmtSize(sizeMB(r.kind, r.q, b - a)),
+      apply: () => this.trimApply(r), reset: () => this.trimReset(r, live)
+    };
+  }
+
+  renderVals() {
+    const s = this.state;
+    const isLight = s.theme !== 'dark';
+    const isTable = s.layout !== 'studio';
+    const sorted = sortRows(s.rows, s.order);
+    const latest = {};
+    s.downloads.forEach(d => { if (d.rowId && !latest[d.rowId]) latest[d.rowId] = d; });
+    const doneTitles = {};
+    s.downloads.forEach(d => { if (d.status === 'done' && !d.rowId) doneTitles[d.title] = true; });
+    const avail = s.rows.filter(r => !r.unavailable);
+    const selRows = avail.filter(r => r.sel);
+    const selCount = selRows.length;
+    const checking = s.checkN < s.rows.length;
+    const unavailable = s.rows.length - avail.length;
+
+    const rows = sorted.map(r => {
+      if (r.unavailable) return { ok: false, bad: true, id: r.id, title: r.title, reason: r.reason };
+      const d = latest[r.id];
+      const st = d ? d.status : 'idle';
+      const lyr = this.lyrOf(r);
+      const ck = this.isChecked(r);
+      const has = r.tracks.length > 0;
+      const isMp4 = r.kind === 'mp4';
+      const wAvail = ck && (isMp4 ? has : !!lyr);
+      const wOn = wAvail && (isMp4 ? r.subs.put !== 'off' : r.lrc);
+      const wText = !ck ? 'Checking…' : (isMp4 ? (has ? (r.subs.put === 'burn' ? 'Burn in' : 'Embed') : 'No subtitles') : (lyr ? (lyr === 'auto' ? 'Lyrics · auto' : 'Lyrics') : 'No lyrics found'));
+      return {
+        ok: true, bad: false, id: r.id, title: r.title, c1: r.c1, c2: r.c2,
+        meta: r.channel + ' · ' + fmtDate(r.up), durShort: shortDur(r.dur),
+        sel: r.sel, selCls: r.sel ? 'is-sel' : '', prev: !!doneTitles[r.title],
+        hasTrim: !!r.trim, trimText: r.trim ? hms(r.trim.s) + ' – ' + hms(r.trim.e) + (isMp4 ? ' · ' + (r.trim.mode === 'precise' ? 'Precise' : 'Fast') : '') : '',
+        qText: qLabel(r.kind, r.q), sizeText: '≈ ' + fmtSize(rowSize(r)) + (r.trim ? ' (clip)' : ''),
+        subsBtn: has || !!lyr, subsNone: !has && !lyr,
+        subsText: has ? (r.subs.langs.length ? r.subs.langs.map(c => c.toUpperCase()).join(', ') + ' · ' + r.subs.fmt.toUpperCase() : 'Pick a language') : 'Lyrics only',
+        subsCls: wOn ? 'is-on' : '',
+        wOn: wOn, wCls: wOn ? 'on' : '', wDisabled: !wAvail, wText: wText, wColor: wAvail ? 'var(--text)' : 'var(--muted)',
+        wAria: isMp4 ? 'Embed subtitles in ' + r.title : 'Save lyrics for ' + r.title,
+        toggleW: () => this.toggleW(r),
+        art: r.art, toggleArt: () => this.patchRow(r.id, { art: !r.art }),
+        isIdle: st === 'idle', isQueued: st === 'queued', isActive: st === 'active', isDone: st === 'done', pct: d ? Math.round(d.progress) : 0,
+        toggleSel: (e) => this.toggleSel(r.id, e, sorted),
+        openQ: (e) => this.openPop('quality', r.id, e), openS: (e) => this.openPop('subs', r.id, e), openT: (e) => this.openPop('trim', r.id, e),
+        clearTrim: () => this.patchRow(r.id, { trim: null }),
+        download: () => this.queueRows([r.id]), cancel: () => this.cancelRow(r.id)
+      };
+    });
+
+    const batch = !isTable && selCount >= 2;
+    const focusRow = !isTable && !batch ? (avail.find(r => r.id === s.focus) || null) : null;
+    const sRows = sorted.map(r => {
+      if (r.unavailable) return { ok: false, bad: true, title: r.title, reason: 'Private · skipped' };
+      const d = latest[r.id];
+      const st = d ? d.status : 'idle';
+      const focused = !!focusRow && focusRow.id === r.id;
+      return {
+        ok: true, bad: false, title: r.title, c1: r.c1, c2: r.c2, durShort: shortDur(r.dur),
+        badge: r.kind === 'mp3' ? 'MP3 ' + r.q : 'MP4 ' + r.q,
+        hasTrim: !!r.trim, hasArt: r.art,
+        hasSubs: (r.kind === 'mp4' && r.subs.put !== 'off' && r.tracks.length > 0) || (r.kind === 'mp3' && r.lrc && !!this.lyrOf(r)),
+        cls: (focused ? 'is-focus' : '') + (r.sel ? ' is-checked' : ''), current: focused ? 'true' : 'false', sel: r.sel,
+        toggleSel: (e) => this.toggleSel(r.id, e, sorted), focus: () => this.studioFocus(r.id),
+        isBusy: st === 'active' || st === 'queued', pct: d ? Math.round(d.progress) : 0,
+        statusText: st === 'active' ? Math.round(d.progress) + '%' : (st === 'queued' ? 'Queued' : (st === 'done' ? 'Saved' : '')),
+        statusColor: st === 'done' ? 'var(--success)' : 'var(--accent-text)'
+      };
+    });
+
+    let q = EMPTY, sv = EMPTY, t = EMPTY, f = EMPTY, b = EMPTY;
+    const pop = isTable ? s.pop : null;
+    const pr = pop && pop.id !== 'bulk' ? avail.find(r => r.id === pop.id) : null;
+    if (pop && pop.type === 'quality') q = pop.id === 'bulk' ? this.buildQ('defaults', null, selCount ? selRows : avail) : (pr ? this.buildQ('row', pr, [pr]) : EMPTY);
+    if (pop && pop.type === 'subs' && pr) sv = this.buildS(pr);
+    if (pop && pop.type === 'trim' && pr) t = this.buildT(pr, false);
+    if (batch) { q = this.buildQ('batch', null, selRows); sv = this.buildSBatch(selRows); }
+    if (focusRow) {
+      const r = focusRow;
+      q = this.buildQ('row', r, [r]); sv = this.buildS(r); t = this.buildT(r, true);
+      const d = latest[r.id];
+      const st = d ? d.status : 'idle';
+      const lyr = this.lyrOf(r);
+      const parts = [qLabel(r.kind, r.q)];
+      if (r.trim) parts.push('clip ' + hms(r.trim.s) + '–' + hms(r.trim.e));
+      if (r.kind === 'mp4' && r.subs.put !== 'off' && r.tracks.length) parts.push(r.subs.put === 'burn' ? 'subtitles burned in' : 'subtitles embedded');
+      if (r.kind === 'mp3' && r.lrc && lyr) parts.push(lyr === 'auto' ? 'lyrics (auto-generated)' : 'lyrics');
+      if (r.art) parts.push('artwork');
+      f = {
+        title: r.title, meta: r.channel + ' · ' + fmtDate(r.up) + ' · ' + hms(r.dur), c1: r.c1, c2: r.c2, prev: !!doneTitles[r.title],
+        qNow: qLabel(r.kind, r.q) + ' · ≈ ' + fmtSize(rowSize(r)),
+        summary: parts.join(' · '), sizeText: '≈ ' + fmtSize(rowSize(r)) + ' · ' + fileBase(r) + '.' + r.kind,
+        isIdle: st === 'idle', isBusy: st === 'active' || st === 'queued', isDone: st === 'done',
+        busyLine: st === 'queued' ? 'Waiting for a free slot' : (d && st === 'active' ? Math.round(d.progress) + '% · ' + d.speed.toFixed(1) + ' MB/s · ' + eta(d) + ' left' : ''),
+        pct: d ? Math.round(d.progress) : 0,
+        download: () => this.queueRows([r.id]), cancel: () => this.cancelRow(r.id),
+        art: r.art, artCls: r.art ? 'on' : '', toggleArt: () => this.patchRow(r.id, { art: !r.art }),
+        artNote: r.art ? (r.kind === 'mp3' ? 'Thumbnail cropped to a square as cover art, plus title, channel and date tags.' : 'Thumbnail (16:9) as cover art, plus title, channel and date tags.') : 'No cover art or tags.', artOp: r.art ? 1 : 0.35,
+        artW: r.kind === 'mp3' ? 56 : 100
+      };
+    }
+    if (batch) {
+      const kinds = {};
+      selRows.forEach(r => { const k = qLabel(r.kind, r.q); kinds[k] = (kinds[k] || 0) + 1; });
+      const allArtB = selRows.every(r => r.art);
+      const ids = selRows.map(r => r.id);
+      b = {
+        count: selCount, thumbs: selRows.slice(0, 4).map(r => ({ c1: r.c1, c2: r.c2 })),
+        summary: Object.keys(kinds).map(k => kinds[k] + ' × ' + k).join(', '),
+        sizeText: '≈ ' + fmtSize(selRows.reduce((a, r) => a + rowSize(r), 0)) + ' in total',
+        dlLabel: 'Download ' + selCount, download: () => this.queueRows(ids),
+        single: () => this.setState(st => ({ rows: st.rows.map(r => r.sel ? Object.assign({}, r, { sel: false }) : r) })),
+        art: allArtB, artCls: allArtB ? 'on' : '', toggleArt: () => this.patchRows(ids, () => ({ art: !allArtB }))
+      };
+    }
+
+    const busyList = s.downloads.filter(d => d.status === 'active' || d.status === 'queued');
+    const activeList = busyList.filter(d => d.status === 'active');
+    const speed = activeList.reduce((a, d) => a + d.speed, 0);
+    const histAll = s.downloads.filter(d => d.status === 'done');
+    const isHist = s.drawerTab === 'hist';
+    const hq = s.histQuery.trim().toLowerCase();
+    const drawerItems = (isHist ? histAll.filter(d => !hq || d.title.toLowerCase().indexOf(hq) >= 0) : busyList).map(d => ({
+      title: d.title, desc: d.desc, c1: d.c1, c2: d.c2, isBusy: !isHist, pct: Math.round(d.progress),
+      line: isHist ? d.when : (d.status === 'active' ? Math.round(d.progress) + '% · ' + d.speed.toFixed(1) + ' MB/s · ' + eta(d) + ' left' : 'Waiting for a free slot'),
+      actionLabel: isHist ? 'Again' : 'Cancel', action: () => { if (isHist) this.again(d.key); else this.cancelKey(d.key); },
+      canRemove: isHist, remove: () => this.setState(st => ({ downloads: st.downloads.filter(x => x.key !== d.key) }))
+    }));
+
+    const chips = parseLinks(s.input).map(l => {
+      const choice = s.mix[l.raw] === 'playlist' ? 'playlist' : 'video';
+      const L = { playlist: 'Playlist', mixed: 'Video in a playlist', video: 'Video', short: 'Short', channel: 'Channel', live: 'Live stream', bad: 'Not a YouTube link' };
+      const N = { channel: 'Newest ' + FIRST_PAGE + ' first, then ' + NEXT_PAGE + ' more at a time', live: 'Works once the stream has ended' };
+      const tabNow = s.chanTab[l.raw] || 'videos';
+      return {
+        label: L[l.type], short: l.raw.replace(/^https?:\/\/(www\.)?/, ''), cls: l.type === 'bad' ? 'bad' : (l.type === 'live' ? 'warn' : ''),
+        isMix: l.type === 'mixed', isVideoChoice: choice === 'video', isPlaylistChoice: choice === 'playlist',
+        vCls: choice === 'video' ? 'on' : '', pCls: choice === 'playlist' ? 'on' : '',
+        pickVideo: () => this.setState(st => ({ mix: Object.assign({}, st.mix, { [l.raw]: 'video' }) })),
+        pickPlaylist: () => this.setState(st => ({ mix: Object.assign({}, st.mix, { [l.raw]: 'playlist' }) })),
+        isChan: l.type === 'channel',
+        tvOn: tabNow === 'videos', tsOn: tabNow === 'shorts', tlOn: tabNow === 'live',
+        tvCls: tabNow === 'videos' ? 'on' : '', tsCls: tabNow === 'shorts' ? 'on' : '', tlCls: tabNow === 'live' ? 'on' : '',
+        pickTV: () => this.pickTab(l.raw, 'videos'), pickTS: () => this.pickTab(l.raw, 'shorts'), pickTL: () => this.pickTab(l.raw, 'live'),
+        hasNote: !!N[l.type], note: N[l.type] || '', remove: () => this.removeLink(l.raw)
+      };
+    });
+
+    const set = s.settings;
+    const setSet = (patch) => this.setState(st => ({ settings: Object.assign({}, st.settings, patch) }));
+    const setDef = (patch) => this.setState(st => ({ defaults: Object.assign({}, st.defaults, patch) }));
+    const df = s.defaults;
+    const ex = (id) => VIDEOS.find(v => v.id === id);
+    const listName = this.isPlaylist() ? s.listTitle : 'Study Mix';
+    const subNote = set.save === 'chrome' ? 'Not with A: Chrome can only save single files, not make folders.' : 'On: ' + (set.save === 'folder' ? set.folder : '(the folder you pick)') + '\\' + listName + '\\Song.mp3 · Off: ' + (set.save === 'folder' ? set.folder : '(the folder you pick)') + '\\Song.mp3';
+    const lfOff = set.save === 'chrome';
+    const lyrAsNote = { lrc: fileBase(ex('v9')) + '.lrc, next to the MP3. Music players load it by matching the name.', mp3: 'The words are stored in the MP3’s lyrics tag, so phone players show them. No extra file.', both: 'A .lrc file next to the MP3, and the words inside the MP3 too.' }[set.lyricsAs];
+    const existsNote = set.exists === 'number' ? fileBase(ex('v1')) + ' (2).mp3' : (set.exists === 'replace' ? 'The old file is replaced by the new one.' : 'The new download is skipped and marked “Already saved”.');
+    const anyPop = isTable && !!pop && (pop.id === 'bulk' || !!pr);
+
+    return {
+      fontCss: "'" + set.font + "', Inter, system-ui, 'Segoe UI', sans-serif", fontPx: FONT_PX[set.textSize] || 14,
+      fontSel: set.fontOther ? 'other' : set.font, fontIsOther: set.fontOther, fontOtherNote: 'Using ' + set.font + ', picked from the fonts installed on Windows.',
+      onFont: (e) => { const v = e.target.value; if (v === 'other') { setSet({ font: 'Calibri', fontOther: true }); this.showToast('The real app lists every font installed on Windows here. Calibri is shown as an example.'); } else setSet({ font: v, fontOther: false }); },
+      sizeOpts: [['small', 'Small'], ['normal', 'Normal'], ['large', 'Large']].map(x => ({ label: x[1], cls: set.textSize === x[0] ? 'on' : '', pick: () => setSet({ textSize: x[0] }) })),
+      lyrAsOpts: [['lrc', '.lrc file'], ['mp3', 'Inside MP3'], ['both', 'Both']].map(x => ({ label: x[1], cls: set.lyricsAs === x[0] ? 'on' : '', pick: () => setSet({ lyricsAs: x[0] }) })),
+      lyrAsNote: lyrAsNote,
+      openOpts: [['last', 'Last list'], ['blank', 'Blank']].map(x => ({ label: x[1], cls: set.onOpen === x[0] ? 'on' : '', pick: () => setSet({ onOpen: x[0] }) })),
+      openNote: set.onOpen === 'last' ? 'Reopening the app brings back the list you had, with all your picks.' : 'The app starts with an empty list each time. Downloads and history are kept either way.',
+      showListFolder: this.isPlaylist(),
+      listFolderOn: s.listFolder && !lfOff, listFolderCls: s.listFolder && !lfOff ? 'on' : '', listFolderDisabled: lfOff,
+      listFolderText: lfOff ? 'Own folder (not with A · Through Chrome)' : (s.listFolder ? (s.ownName ? 'Own folder: “' + s.ownName + '”' : 'Own folder for each playlist and channel') : 'Own folder'),
+      listFolderColor: lfOff ? 'var(--muted)' : 'var(--text)',
+      listFolderTip: 'Save these files in ' + (s.ownName ? 'a “' + s.ownName + '” folder' : 'a folder named after their playlist or channel') + ' inside ' + (set.save === 'folder' ? set.folder : 'the folder you pick'),
+      toggleListFolder: () => { const on = !s.listFolder; this.setState({ listFolder: on }); this.showToast(on ? (s.ownName ? 'These go into their own “' + s.ownName + '” folder.' : 'Each playlist and channel goes into its own folder.') : 'These files go straight into the save folder.'); },
+      hasMore: !!s.chan && s.chan.shown < CHANNEL.totals[s.chan.tab],
+      moreText: s.chan ? 'Showing the newest ' + s.chan.shown + ' of ' + CHANNEL.totals[s.chan.tab].toLocaleString('en-US') + ' ' + TAB_NOUN[s.chan.tab] + ' from ' + CHANNEL.name : '',
+      moreLabel: s.chan ? 'Load ' + Math.min(NEXT_PAGE, CHANNEL.totals[s.chan.tab] - s.chan.shown) + ' more' : '',
+      loadMore: () => this.loadMore(),
+      onPasteLinks: () => { clearTimeout(this.pasteT); this.pasteT = setTimeout(() => this.doFetch(), 80); },
+      clearLinks: () => this.setState({ input: '', mix: {} }), noInput: !String(s.input || '').trim(),
+      appName: APP_NAME, theme: s.theme, palette: s.palette, isLight: isLight, isDark: !isLight, otherTheme: isLight ? 'dark' : 'light',
+      toggleTheme: () => this.setState({ theme: isLight ? 'dark' : 'light' }),
+      isTable: isTable, isStudio: !isTable, tableCls: isTable ? 'on' : '', studioCls: isTable ? '' : 'on',
+      setTable: () => this.setLayout('table'), setStudio: () => this.setLayout('studio'),
+      palettes: PALETTES.map(p => ({ label: p.label, sw: p.sw, on: s.palette === p.id, cls: s.palette === p.id ? 'on' : '', pick: () => this.setState({ palette: p.id }) })),
+      hasBusy: busyList.length > 0, busyCount: busyList.length,
+      openDrawer: () => this.setState({ drawerOpen: true, pop: null, drawerTab: busyList.length ? 'active' : 'hist' }),
+      openSettings: () => this.setState({ settingsOpen: true, pop: null }),
+      input: s.input, inputRows: Math.min(5, Math.max(2, String(s.input).split('\n').length)),
+      onInput: (e) => { const v = e.target.value; this.setState({ input: v }); },
+      paste: () => { const cur = String(s.input || ''); const next = cur.indexOf(CHANNEL.link) >= 0 ? cur : (cur.trim() ? cur.replace(/\s+$/, '') + '\n' : '') + CHANNEL.link; this.setState({ input: next }); this.doFetch(next); this.showToast('Pasted a channel link from the clipboard. Fetching…'); },
+      doFetch: () => this.doFetch(), loading: s.loading, notLoading: !s.loading, fetchLabel: s.loading ? 'Fetching…' : 'Fetch',
+      chips: chips, hasChips: chips.length > 0,
+      scopeText: selCount ? 'the ' + selCount + ' ticked' : 'all ' + avail.length + ' videos',
+      openDefQ: (e) => this.openPop('quality', 'bulk', e), defQText: qLabel(df.kind, df.q),
+      defLang: df.lang, onDefLang: (e) => setDef({ lang: e.target.value }),
+      defPut: df.put, defPutCls: df.put ? 'on' : '', toggleDefPut: () => setDef({ put: !df.put }),
+      defArt: df.art, toggleDefArt: () => setDef({ art: !df.art }), applyDefaults: () => this.applyDefaults(),
+      listTitle: s.listTitle,
+      listMeta: avail.length + ' videos' + (unavailable ? ' · ' + unavailable + ' unavailable' : '') + ' · ' + totalText(avail.reduce((a, r) => a + r.dur, 0)) + (s.chan ? ' · ' + CHANNEL.name + ': newest ' + s.chan.shown + ' of ' + CHANNEL.totals[s.chan.tab].toLocaleString('en-US') : '') + (checking ? ' · checking subtitles & lyrics ' + Math.min(s.checkN, s.rows.length) + '/' + s.rows.length : ''),
+      order: s.order, onOrder: (e) => { const v = e.target.value; this.setState({ order: v, pop: null }); },
+      allSel: avail.length > 0 && selCount === avail.length,
+      toggleAll: () => { const all = avail.length > 0 && selCount === avail.length; this.setState(st => ({ rows: st.rows.map(r => r.unavailable ? r : Object.assign({}, r, { sel: !all })), lastSel: null, batchQ: null })); },
+      allArt: avail.length > 0 && avail.every(r => r.art),
+      toggleAllArt: () => { const all = avail.every(r => r.art); this.setState(st => ({ rows: st.rows.map(r => r.unavailable ? r : Object.assign({}, r, { art: !all })) })); },
+      skeletons: [1, 2, 3, 4, 5].map(n => ({ n: n })),
+      rows: rows, sRows: sRows,
+      hasSel: selCount > 0, noSel: selCount === 0, selCount: selCount,
+      selSize: fmtSize(selRows.reduce((a, r) => a + rowSize(r), 0)),
+      clearSel: () => this.setState(st => ({ rows: st.rows.map(r => r.sel ? Object.assign({}, r, { sel: false }) : r) })),
+      dlSelLabel: selCount ? 'Download ' + selCount : 'Download ticked',
+      downloadSelected: () => this.queueRows(selRows.map(r => r.id)),
+      queueDot: activeList.length ? 'var(--accent)' : 'var(--border-strong)',
+      queueSummary: busyList.length ? activeList.length + ' downloading' + (busyList.length > activeList.length ? ' · ' + (busyList.length - activeList.length) + ' queued' : '') + (activeList.length ? ' · ' + speed.toFixed(1) + ' MB/s' : '') : 'Downloads · ' + histAll.length + ' done',
+      emptyInspector: !isTable && !batch && !focusRow, singleMode: !!focusRow, batchMode: batch,
+      f: f, b: b, q: q, s: sv, t: t,
+      popOpen: anyPop, closePop: () => this.setState({ pop: null, playing: false }),
+      popX: pop ? pop.x : 0, popY: pop ? pop.y : 0, popW: pop ? pop.w : 330,
+      popTitle: !pop ? '' : (pop.type === 'quality' ? (pop.id === 'bulk' ? 'Quality for ' + (selCount ? 'the ticked videos' : 'all videos') : 'Quality') : (pop.type === 'subs' ? 'Subtitles' : 'Trim')),
+      popSub: pr ? pr.title : (pop && pop.id === 'bulk' ? 'Press Apply on the bar to use it' : ''),
+      isQPop: anyPop && pop.type === 'quality', isSPop: anyPop && pop.type === 'subs', isTPop: anyPop && pop.type === 'trim',
+      drawerOpen: s.drawerOpen, closeDrawer: () => this.setState({ drawerOpen: false }),
+      tabActiveCls: isHist ? '' : 'on', tabHistCls: isHist ? 'on' : '',
+      showActive: () => this.setState({ drawerTab: 'active' }), showHist: () => this.setState({ drawerTab: 'hist' }),
+      histCount: histAll.length, isHistTab: isHist, histQuery: s.histQuery,
+      onHistQuery: (e) => { const v = e.target.value; this.setState({ histQuery: v }); },
+      drawerEmpty: drawerItems.length === 0, drawerEmptyText: isHist ? 'No downloads match.' : 'Nothing is downloading right now.', drawerItems: drawerItems,
+      clearHistory: () => this.setState(st => ({ downloads: st.downloads.filter(d => d.status !== 'done') })),
+      settingsOpen: s.settingsOpen, closeSettings: () => this.setState({ settingsOpen: false }),
+      themeLightCls: isLight ? 'on' : '', themeDarkCls: isLight ? '' : 'on',
+      setLight: () => this.setState({ theme: 'light' }), setDark: () => this.setState({ theme: 'dark' }),
+      saveChrome: set.save === 'chrome', saveFolder: set.save === 'folder', saveAsk: set.save === 'ask',
+      saveChromeCls: set.save === 'chrome' ? 'on' : '', saveFolderCls: set.save === 'folder' ? 'on' : '', saveAskCls: set.save === 'ask' ? 'on' : '',
+      setSaveChrome: () => setSet({ save: 'chrome' }), setSaveFolder: () => setSet({ save: 'folder' }), setSaveAsk: () => setSet({ save: 'ask' }),
+      folder: set.folder,
+      pickFolder: () => { const next = set.folder === 'D:\\Downloads\\YouTube' ? 'D:\\Music\\YouTube' : 'D:\\Downloads\\YouTube'; setSet({ folder: next }); this.showToast('A Windows folder picker opens here. Folder set to ' + next + '.'); },
+      subOn: set.subfolder && set.save !== 'chrome', subCls: set.subfolder && set.save !== 'chrome' ? 'on' : '', subDisabled: set.save === 'chrome',
+      toggleSub: () => setSet({ subfolder: !set.subfolder }), subNote: subNote,
+      nameEx1: fileBase(ex('v4')) + '.mp3',
+      nameEx3: fileBase(ex('v3')) + '.en.srt',
+      nameEx4: fileBase(ex('v9')) + '.lrc',
+      existsOpts: [['number', 'Add (2)'], ['replace', 'Replace'], ['skip', 'Skip']].map(x => ({ label: x[1], cls: set.exists === x[0] ? 'on' : '', pick: () => setSet({ exists: x[0] }) })),
+      existsNote: existsNote,
+      parOpts: [1, 2, 3, 4].map(n => ({ label: String(n), cls: set.parallel === n ? 'on' : '', pick: () => setSet({ parallel: n }) })),
+      notifyOn: set.notify, notifyCls: set.notify ? 'on' : '', toggleNotify: () => setSet({ notify: !set.notify }),
+      autoUpd: set.autoUpdate, autoUpdCls: set.autoUpdate ? 'on' : '', toggleAutoUpd: () => setSet({ autoUpdate: !set.autoUpdate }),
+      checkEngine: () => this.showToast('Checked just now: yt-dlp is up to date.'),
+      chooseCookies: () => this.showToast('A file picker for cookies.txt opens here.'),
+      hasToast: !!s.toast, toast: s.toast
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# App data: settings, history, logs, unfinished downloads, caches
+data/
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
