@@ -130,6 +130,9 @@ body { margin: 0; }
 .app .ellipsis{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .app .tgrid{display:grid;grid-template-columns:36px minmax(0,1fr) 196px 196px 64px 168px;gap:14px;align-items:center;padding:10px 16px;border-bottom:1px solid var(--border)}
 .app .tgrid.head{padding:9px 16px;background:var(--surface2);font-size:.857rem;font-weight:600;color:var(--muted)}
+/* Long playlists: the browser skips layout and painting for rows that are off screen. */
+.app .tgrid.row{content-visibility:auto;contain-intrinsic-size:auto 77px}
+.app .lrow{content-visibility:auto;contain-intrinsic-size:auto 63px}
 .app .progress{height:6px;border-radius:3px;background:var(--surface2);overflow:hidden}
 .app .progress > div{height:100%;background:var(--accent);transition:width .3s}
 .app .progress.busy > div{animation:mzvpulse 1.2s ease-in-out infinite}

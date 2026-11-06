@@ -1,17 +1,34 @@
 # MZV YT Downloader — Project Plan
 
-Status: **building** (started 6 Nov 2026). Done: **M0** (setup, launcher, desktop shortcut), **M1** (engine: links, listing, background details + lyrics check, choices, settings, live updates, demo backend), **M2–M4** (shared front end, Table and Studio layouts, ported from the mockup; checked in headless Chrome with `scripts/ui_smoke.py`), **M5** (real downloads: queue, formats, MP3 CBR, cuts, subtitles embed/burn, lyrics, artwork, naming, save options A/B/C, Own folder, history). **M6** (trim: real storyboard frames in the filmstrip, frame-by-frame fallback when an owner blocks embedding), **M7** (subtitles, lyrics incl. "Lyrics from" language pick, artwork; mostly built in M5). Next: M8–M9 (history polish, auto-update, notifications, idle shutdown).
+Status: **M0–M10 built** (6 Nov 2026). Next: **M11, your comparison session** (§15 item 4), then you pick a layout. M12 (packaged `.exe`) is for later.
+
+| Milestone | What was built |
+|---|---|
+| M0 | `.venv` on the PC's Python 3.12, launcher, desktop shortcut, local git; FFmpeg via winget |
+| M1 | Engine: links, playlist/channel listing (15, then 50), background details + lyrics check, choices, settings, live updates, demo backend |
+| M2–M4 | Vue front end ported from the mockup: header, links box, Table and Studio, popovers, Settings, Downloads panel |
+| M5 | Real downloads: queue, formats, MP3 CBR, Fast/Precise cuts (NVENC), subtitles embed/burn/Download now, lyrics (.lrc / inside MP3), artwork + tags, naming, save options A/B/C, Own folder |
+| M6–M7 | Storyboard filmstrip, frame view when embedding is blocked, "Lyrics from" language pick |
+| M8–M9 | History (SQLite), "Downloaded before", error states with Retry, yt-dlp auto-update + "Update now" (nightly fallback), self-restart, Windows notification, idle shutdown, cookies copy |
+| M10 | 76 automated tests incl. a Chrome run of both layouts, all 3 colours, light and dark, downloads, a 315-video list |
+
+How to run it: double-click **MZV YT Downloader** on the desktop. How to test: `.venv\Scripts\python.exe -m pytest` (add `MZV_E2E=1` for the Chrome run; screenshots go to `data\ui-shots`).
 
 Measured with real YouTube (6 Nov 2026, this PC's connection ≈ 2 MB/s from YouTube):
 - MP3 of a 3.5-min song: 13 s; a 37 s MP3 clip: 10 s.
 - 37 s clip of a 1080p video: Fast 37 s, Precise 30 s (only the clip is fetched; the whole 84 MB video takes 40 s, so fetching only the clip wins, more so for long videos).
 - Precise cuts, burn-in and "Convert to H.264" use NVENC at CQ 23 (a 37 s 1080p clip = 28 MB; CQ 19 was 44 MB with no visible gain).
 - "Me at the zoo" cut 3–12 s → exactly 9.0 s, English + German tracks embedded, cover + tags; Rick Astley MP3 cut 0:43–1:20 → 37.0 s, square 720×720 cover, lyrics re-timed to the clip in the .lrc and inside the MP3.
+- 315-video list in Chrome: "select all" 95 ms, "set 320 kbps for all" 223 ms.
+- Engine restart (after an update) back on the same port in 1.5 s; idle exit after 2 min with no tab.
 
-Implementation notes from M5:
+Implementation notes:
 - yt-dlp's optional `curl_cffi` add-on is installed (YouTube asks for browser impersonation on some requests).
 - The engine puts FFmpeg's folder on its own PATH at start-up (yt-dlp's cut downloads look for FFmpeg on PATH only).
 - "Downloaded before" shows only for videos downloaded in an earlier session; this session's show "Saved" on the row.
+- Some music videos don't allow playing outside YouTube; the trim preview then shows storyboard frames while you scrub.
+- Windows notifications currently appear under "Windows PowerShell" (see §17).
+- Git commits use zainvazir1@gmail.com (set for this project only).
 Mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr (version 12, updated 6 Nov 2026 with every decision below). One board with **Table** and **Studio** layouts, a switch at the top, and the Blue/Violet/Teal colour dots. It's clickable: Fetch, the quality list, subtitles, trim, downloads and settings all respond. Mockup source files: `mockups/project/` in this folder (`App.dc.html` is the current board; the three older option files are kept for reference). Option 1 is dropped.
 
 Rule: all project files stay inside this folder.
@@ -366,4 +383,6 @@ Smaller things from the third round:
 - Switching a channel's Videos / Shorts / Live choice after fetching fetches again.
 - With "Own folder" on and several playlists or channels in one list, each goes into its own folder.
 
-No questions are open. Next step: your "go", then M0.
+Question from the build (my pick in brackets):
+
+1. **Notification name:** Windows shows the "downloads finished" notification under "Windows PowerShell". To show "MZV YT Downloader" with its icon, the app needs one small registry entry for your user account (HKCU\Software\Classes\AppUserModelId\MZV.YTDownloader; no files outside this folder). Add it? (yes)

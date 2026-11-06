@@ -269,13 +269,17 @@ class JobManager:
                     raise Cancelled()
                 job["progress"] = 100.0
                 files = finish_media(job, fetched, settings, cancel, stage)
-            job.update(status="done", stage="", progress=100.0, files=[str(f) for f in files], finished=time.time())
+            paths = [str(f) for f in files]
+            delivery = None
+            with self._lock:
+                job["files"] = paths
+                if job["via_chrome"]:  # register the hand-off before the job shows as done
+                    delivery = [{"url": f"/api/files/{job['id']}/{i}", "name": Path(f).name} for i, f in enumerate(paths)]
+                    self._deliveries[job["id"]] = delivery
+                job.update(status="done", stage="", progress=100.0, finished=time.time())
             self._record(job)
-            if job["via_chrome"]:
-                with self._lock:
-                    self._deliveries[job["id"]] = [{"url": f"/api/files/{job['id']}/{i}", "name": Path(f).name}
-                                                   for i, f in enumerate(job["files"])]
-                self._bus.publish("deliver", {"job_id": job["id"], "files": self._deliveries[job["id"]]})
+            if delivery:
+                self._bus.publish("deliver", {"job_id": job["id"], "files": delivery})
         except AlreadySaved:
             job.update(status="skipped", stage="", error="Already saved (Settings: if a file exists, Skip).", finished=time.time())
         except Exception as exc:  # noqa: BLE001 — every failure becomes a readable message on the job

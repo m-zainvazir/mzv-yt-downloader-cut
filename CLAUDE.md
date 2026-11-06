@@ -2,7 +2,9 @@
 
 ## Rules for working in this project
 - **Keep every file inside this folder** (`D:\Projects\My\YT_Downloader_Cut_Convert`). Don't write to C:, AppData, the temp scratchpad, or Claude Code's memory folder. Notes go in this file or in PLAN.md.
-- **Building started** on 6 Nov 2026 (user said "go"). Work milestone by milestone (PLAN.md §16), commit after each. New UI-heavy ideas still get shown visually first.
+- **Building started** on 6 Nov 2026 (user said "go"); M0–M10 are done. Work milestone by milestone (PLAN.md §16), commit after each. New UI-heavy ideas still get shown visually first.
+- **Git:** commits use **zainvazir1@gmail.com** (repo-local `git config user.email`; the user asked for this address). Don't change global git settings.
+- **Tests write only inside `data\`** (pytest `--basetemp=data/pytest-tmp`, `MZV_DATA_DIR`, Playwright profile/TEMP in `data\ui-run`). Never let a test download into the real `D:\Downloads\YouTube`.
 - **Show UI options visually before building UI-heavy features**, and wait for a pick. The first option follows the user's spec exactly; others can improvise, and every change from their spec must be listed and explained.
 - Ask about anything unclear, even minor things; give a recommended answer with each question.
 
@@ -37,6 +39,10 @@
 - **Target PC:** Windows 11, i7-11850H, 32 GB RAM, RTX A2000 (NVENC), Python 3.12 + Node 24. No YouTube Premium.
 
 ## Where things are
-- `PLAN.md`: the full plan, decisions, milestones (M0–M12), and §17 (all questions answered; next step is the user's "go", then M0). The mockup (version 12) matches every decision up to 6 Nov 2026.
+- `PLAN.md`: the full plan, decisions, milestones (M0–M12), build status and measurements at the top, and §17 (one open question: notification name). The mockup (version 12) matches every decision up to 6 Nov 2026.
+- `engine/`: Python engine (FastAPI). `server.py` routes, `listing.py` the list, `jobs.py` downloads, `pipeline.py` post-processing, `youtube.py` yt-dlp, `demo.py` offline demo backend (`MZV_DEMO=1`).
+- `web/`: Vue 3 front end, no build step (`web/vendor` holds Vue and fonts). `app/store.js` is the shared brain; `views/table.js`, `views/studio.js` the two layouts.
+- `launcher.pyw` (desktop shortcut target), `scripts/` (icon, shortcut, `ui_smoke.py`), `tests/`.
+- Run tests: `.venv\Scripts\python.exe -m pytest` (set `MZV_E2E=1` to include the Chrome run).
 - `mockups/project/`: mockup sources. `App.dc.html` is the current combined board; `canvas.json` is the canvas layout; the three older option files are kept for reference.
 - Published mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr. To republish, use root `mockups`, file_path `mockups/project/canvas.json`, and files `["project/App.dc.html"]`.

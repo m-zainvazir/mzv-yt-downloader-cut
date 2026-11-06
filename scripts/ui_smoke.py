@@ -141,7 +141,36 @@ def main() -> int:
         shot("11-channel-first-15")
         page.click("button:has-text('Load 50 more')")
         page.wait_for_function("document.querySelectorAll('.tgrid.row').length >= 65", timeout=15000)
+
+        # long list: 315 videos, then time "select all" and a bulk quality change
+        for n in range(115, 316, 50):
+            page.click("button:has-text('Load 50 more')")
+            page.wait_for_function(f"document.querySelectorAll('.tgrid.row').length >= {n}", timeout=20000)
         rows = page.eval_on_selector_all(".tgrid.row", "els => els.length")
+        t0 = time.perf_counter()
+        page.click(".tgrid.head input[type=checkbox]")
+        page.wait_for_function(f"document.querySelectorAll('.tgrid.row.is-sel').length === {rows}")
+        select_ms = (time.perf_counter() - t0) * 1000
+        t0 = time.perf_counter()
+        page.click("button.pick[aria-label^='Quality to apply']")
+        page.click(".pop .qrow:has(span:text-is('320 kbps'))")
+        page.click("button:has-text('Apply')")
+        page.wait_for_function(f"[...document.querySelectorAll('.tgrid.row .pick span')].filter(s => s.textContent === 'MP3 · 320 kbps').length === {rows}")
+        bulk_ms = (time.perf_counter() - t0) * 1000
+        print(f"long list: {rows} rows · select all {select_ms:.0f} ms · set 320 kbps for all {bulk_ms:.0f} ms")
+        page.click(".tgrid.head input[type=checkbox]")
+
+        # every colour, light and dark, in both layouts
+        for layout in ("Table", "Studio"):
+            page.click(f"button.seg.big:has-text('{layout}')")
+            for theme in ("light", "dark"):
+                for palette in ("Blue", "Violet", "Teal"):
+                    page.click(f"[aria-label='{palette} colours']")
+                    want_dark = theme == "dark"
+                    if (page.get_attribute(".app", "data-theme") == "dark") != want_dark:
+                        page.click("[aria-label^='Switch to']")
+                    page.wait_for_timeout(150)
+                    shot(f"m-{layout.lower()}-{palette.lower()}-{theme}")
         ctx.close()
     server.should_exit = True
     print("rows after Load more:", rows)
@@ -150,7 +179,7 @@ def main() -> int:
     for e in errors[:20]:
         print("  ", e)
     # Demo videos don't exist on YouTube, so the embedded player's 404s and origin warnings are expected.
-    expected = ("Failed to load resource", "postMessage")
+    expected = ("Failed to load resource", "postMessage", "powerPreference")  # from YouTube's embedded player
     real = [e for e in errors if not any(x in e for x in expected)]
     print("unexpected errors:", len(real))
     return 1 if real else 0
