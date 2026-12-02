@@ -22,7 +22,7 @@ from .config import DATA_DIR, TEMP_DIR
 from .media import Cancelled
 from .naming import sanitize
 from .pipeline import AlreadySaved, finish_media, finish_subtitles, needed_subs
-from .youtube import friendly_error
+from .youtube import friendly_error, is_bot_check
 
 log = logging.getLogger("jobs")
 
@@ -30,6 +30,7 @@ OUTBOX = DATA_DIR / "outbox"
 MAX_WORKERS = 4
 PUBLISH_EVERY = 0.3  # seconds between progress updates to the page
 KEEP_FINISHED = 300  # finished jobs kept in memory (rows show "Saved")
+BOT_RETRY_WAIT = 60  # seconds to wait before the one automatic retry after YouTube's "not a bot" check
 
 
 def q_label(c: dict) -> str:
@@ -81,6 +82,7 @@ class JobManager:
         self._pub_timer: threading.Timer | None = None
         self._batch_size = 0
         self._batch_failed = 0
+        self._batch_gen = 0  # bumps each time a batch finishes
         self.on_batch_done: Callable[[dict], None] | None = None
 
     # ---- lifecycle
@@ -198,6 +200,25 @@ class JobManager:
         self._check_batch_done()
         return True
 
+    def retry(self, job_id: str) -> bool:
+        """Queue a failed job again, exactly as it was (same video snapshot, choices, kind and folder)."""
+        with self._lock:
+            job = self._jobs.get(job_id)
+            if not job or job["status"] != "failed":
+                return False
+            job.update(status="queued", stage="", progress=0.0, speed=None, eta=None, error=None, files=[],
+                       finished=None, tmp=None, created=time.time())
+            self._cancel[job_id] = threading.Event()
+            self._order.remove(job_id)
+            self._order.insert(0, job_id)
+            if self._batch_size and job.get("failed_gen") == self._batch_gen:
+                self._batch_failed -= 1  # its batch is still running: it's already counted there
+            else:
+                self._batch_size += 1
+            self._wake.notify_all()
+        self._publish(True)
+        return True
+
     def dismiss(self, job_id: str) -> None:
         with self._lock:
             job = self._jobs.get(job_id)
@@ -257,14 +278,34 @@ class JobManager:
             self._publish()
 
         progress = _Progress(job, self._publish)
-        try:
+
+        def fetch():
             if job["kind"] == "subtitles":
                 stage("Getting subtitles")
-                fetched = backend.fetch_subs(job["item"], needed_subs(job["item"], download_now=True), tmp, cancel)
+                return backend.fetch_subs(job["item"], needed_subs(job["item"], download_now=True), tmp, cancel)
+            stage("Downloading")
+            return backend.fetch_media(job["item"], needed_subs(job["item"]), tmp, progress, cancel)
+
+        try:
+            try:
+                fetched = fetch()
+            except Exception as exc:  # noqa: BLE001
+                if cancel.is_set() or not is_bot_check(str(exc)):
+                    raise
+                # YouTube's "confirm you're not a bot" usually clears after a short pause: wait, then try once more.
+                log.warning("Job %s: YouTube bot check; retrying in %ss", job["id"], BOT_RETRY_WAIT)
+                for left in range(BOT_RETRY_WAIT, 0, -1):
+                    stage(f"YouTube asked for a pause · trying again in {left} s")
+                    if cancel.wait(1):
+                        raise Cancelled() from None
+                shutil.rmtree(tmp, ignore_errors=True)
+                tmp.mkdir(parents=True, exist_ok=True)
+                job["progress"] = 0.0
+                progress = _Progress(job, self._publish)
+                fetched = fetch()
+            if job["kind"] == "subtitles":
                 files = finish_subtitles(job, fetched, settings)
             else:
-                stage("Downloading")
-                fetched = backend.fetch_media(job["item"], needed_subs(job["item"]), tmp, progress, cancel)
                 if cancel.is_set():
                     raise Cancelled()
                 job["progress"] = 100.0
@@ -292,6 +333,7 @@ class JobManager:
                 log.exception("Job %s failed", job["id"])
                 with self._lock:
                     self._batch_failed += 1
+                    job["failed_gen"] = self._batch_gen
                 from_ytdlp = type(exc).__module__.startswith("yt_dlp")
                 job.update(status="failed", stage="", error=friendly_error(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
                            finished=time.time())
@@ -319,6 +361,7 @@ class JobManager:
                 return
             size, self._batch_size = self._batch_size, 0
             failed, self._batch_failed = self._batch_failed, 0
+            self._batch_gen += 1
         summary = {"count": size, "failed": failed}
         self._bus.publish("batch_done", summary)
         if self.on_batch_done:

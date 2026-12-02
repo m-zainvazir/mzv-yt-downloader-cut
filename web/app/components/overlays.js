@@ -84,6 +84,7 @@ export const DownloadsDrawer = {
       close: () => { state.ui.drawerOpen = false; },
       cancel: (j) => cancelJob(j.id),
       dismiss: (j) => call(`/jobs/${encodeURIComponent(j.id)}`, { method: 'DELETE' }),
+      retry: (j) => call(`/jobs/${encodeURIComponent(j.id)}/retry`, { method: 'POST' }),
       openFolder: (h) => call('/open-folder', { method: 'POST', body: { path: h.path } }),
       again: (h) => call(`/history/${encodeURIComponent(h.id)}/again`, { method: 'POST' }),
       remove: (h) => call(`/history/${encodeURIComponent(h.id)}`, { method: 'DELETE' }),
@@ -115,7 +116,9 @@ export const DownloadsDrawer = {
             <div class="note mono" :style="{fontSize:'.786rem', color: j.status==='failed' ? 'var(--danger)' : ''}">{{ line(j) }}</div>
           </div>
           <button v-if="j.status!=='failed'" class="btn sm" @click="cancel(j)">Cancel</button>
-          <button v-else class="btn sm" @click="dismiss(j)">Dismiss</button>
+          <span v-else style="display:flex;gap:4px">
+            <button class="btn sm" @click="retry(j)" :aria-label="'Try ' + j.title + ' again'">Try again</button>
+            <button class="btn sm" @click="dismiss(j)">Dismiss</button></span>
         </div>
       </template>
       <template v-else>

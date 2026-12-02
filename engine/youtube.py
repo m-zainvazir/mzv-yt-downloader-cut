@@ -174,11 +174,17 @@ def upload_date_int(value: Any) -> int | None:
         return None
 
 
+def is_bot_check(message: str) -> bool:
+    """YouTube's "Sign in to confirm you're not a bot": usually clears by itself after a short pause."""
+    m = (message or "").lower()
+    return "not a bot" in m or ("confirm you" in m and "bot" in m)
+
+
 def friendly_error(message: str) -> str:
     m = (message or "").lower()
     if "private video" in m:
         return "This video is private, so it will be skipped."
-    if "not a bot" in m or "confirm you" in m and "bot" in m:
+    if is_bot_check(m):
         return "YouTube asked to confirm you’re not a bot. Add a cookies.txt in Settings, or try again later."
     if "confirm your age" in m or "age-restricted" in m or "inappropriate for some users" in m:
         return "Age-restricted. Add a cookies.txt in Settings to download it."

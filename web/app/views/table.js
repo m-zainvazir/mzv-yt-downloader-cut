@@ -2,7 +2,7 @@
 import { computed } from '../../vendor/vue.esm-browser.prod.js';
 import { Icon } from '../components/icon.js';
 import { OwnFolder, SortSelect, LoadMore, Thumb } from '../components/shell.js';
-import { state, view, toggleSel, setAllSel, clearSel, openPop, patchOne, patchItems, applyDefaults, download, totalSize, recheck, cancelJob } from '../store.js';
+import { state, view, toggleSel, setAllSel, clearSel, openPop, patchOne, patchItems, applyDefaults, download, totalSize, recheck, cancelJob, drawerStartTab } from '../store.js';
 import { choiceLabel } from '../quality.js';
 import { fmtSize, totalText } from '../format.js';
 import { rowModel, jobState, toggleQuick, downloadedBefore } from './rows.js';
@@ -47,7 +47,7 @@ export const TableView = {
       toggleSel, setAllSel, clearSel, openPop, patchOne, applyDefaults, toggleQuick, toggleAllArt, recheck, cancel,
       download: (ids) => download(ids),
       downloadSelected: () => download(view.selected.value.map((it) => it.id)),
-      openDrawer: () => { state.ui.drawerOpen = true; state.ui.drawerTab = busy.value.length ? 'active' : 'hist'; },
+      openDrawer: () => { state.ui.drawerOpen = true; state.ui.drawerTab = drawerStartTab(); },
     };
   },
   template: `

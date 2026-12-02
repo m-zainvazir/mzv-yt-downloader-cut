@@ -281,3 +281,100 @@ def test_cancel_queued_and_running(client, monkeypatch):
         assert time.monotonic() < deadline
         time.sleep(0.1)
     client.put("/api/settings", json={"parallel": 2})
+
+
+BOT = "ERROR: [youtube] demoVideo10: Sign in to confirm you’re not a bot. This helps protect our community."
+
+
+def bot_then_ok(monkeypatch, method: str, failures: int) -> list[int]:
+    """Make the demo backend answer YouTube's "not a bot" check the first `failures` times."""
+    import engine.demo as demo
+    from yt_dlp.utils import DownloadError
+
+    real = getattr(demo.DemoBackend, method)
+    calls = []
+
+    def fake(self, *a, **k):
+        calls.append(1)
+        if len(calls) <= failures:
+            raise DownloadError(BOT)
+        return real(self, *a, **k)
+
+    monkeypatch.setattr(demo.DemoBackend, method, fake)
+    return calls
+
+
+def test_bot_check_waits_then_retries_once(client, monkeypatch):
+    import engine.jobs as jobs
+    monkeypatch.setattr(jobs, "BOT_RETRY_WAIT", 2)
+    calls = bot_then_ok(monkeypatch, "fetch_subs", failures=1)
+    client.patch("/api/items", json={"changes": [{"id": "demoVideo10", "patch": {"subs": {"langs": ["en"], "fmt": "srt"}}}]})
+    r = client.post("/api/jobs/subtitles", json={"ids": ["demoVideo10"]})
+    jid = r.json()["jobs"][0]["id"]
+    deadline = time.monotonic() + 5
+    while True:  # the countdown shows while it waits
+        j = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == jid)
+        if "trying again in" in (j["stage"] or ""):
+            break
+        assert time.monotonic() < deadline, j
+        time.sleep(0.05)
+    deadline = time.monotonic() + 10
+    while j["status"] not in ("done", "failed"):
+        assert time.monotonic() < deadline, j
+        time.sleep(0.1)
+        j = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == jid)
+    assert j["status"] == "done", j["error"]
+    assert len(calls) == 2 and [Path(f).suffix for f in j["files"]] == [".srt"]
+
+
+def test_bot_check_twice_fails_then_try_again_repeats_the_same_job(client, monkeypatch):
+    import engine.jobs as jobs
+    monkeypatch.setattr(jobs, "BOT_RETRY_WAIT", 0)
+    calls = bot_then_ok(monkeypatch, "fetch_subs", failures=2)
+    client.patch("/api/items", json={"changes": [{"id": "demoVideo10", "patch": {"subs": {"langs": ["en"], "fmt": "vtt"}}}]})
+    (job,) = run_jobs(client, ["demoVideo10"], path="/api/jobs/subtitles")
+    assert job["status"] == "failed" and "not a bot" in job["error"] and len(calls) == 2  # one automatic retry only
+    # Choices changed since: Try again still repeats the original subtitle-only job, not a video download.
+    client.patch("/api/items", json={"changes": [{"id": "demoVideo10", "patch": {"subs": {"langs": ["en"], "fmt": "srt"}}}]})
+    assert client.post(f"/api/jobs/{job['id']}/retry").json()["ok"] is True
+    deadline = time.monotonic() + 10
+    while True:
+        j = next(j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == job["id"])
+        if j["status"] in ("done", "failed"):
+            break
+        assert time.monotonic() < deadline, j
+        time.sleep(0.1)
+    assert j["status"] == "done", j["error"]
+    assert j["kind"] == "subtitles" and [Path(f).suffix for f in j["files"]] == [".vtt"]
+    assert client.post(f"/api/jobs/{job['id']}/retry").status_code == 400  # only failed jobs
+
+
+def test_other_errors_are_not_retried(client, monkeypatch):
+    import engine.demo as demo
+    from yt_dlp.utils import DownloadError
+    calls = []
+
+    def private(self, *a, **k):
+        calls.append(1)
+        raise DownloadError("ERROR: [youtube] demoVideo01: Private video")
+
+    monkeypatch.setattr(demo.DemoBackend, "fetch_media", private)
+    (job,) = run_jobs(client, ["demoVideo01"])
+    assert job["status"] == "failed" and len(calls) == 1 and "private" in job["error"]
+
+
+def test_cancel_during_the_bot_pause(client, monkeypatch):
+    import engine.jobs as jobs
+    monkeypatch.setattr(jobs, "BOT_RETRY_WAIT", 30)
+    calls = bot_then_ok(monkeypatch, "fetch_media", failures=5)
+    jid = client.post("/api/jobs", json={"ids": ["demoVideo02"]}).json()["jobs"][0]["id"]
+    deadline = time.monotonic() + 5
+    while "trying again in" not in (next((j for j in client.get("/api/jobs").json()["jobs"] if j["id"] == jid), {}).get("stage") or ""):
+        assert time.monotonic() < deadline
+        time.sleep(0.05)
+    assert client.post(f"/api/jobs/{jid}/cancel").json()["ok"] is True
+    deadline = time.monotonic() + 3
+    while jid in {j["id"] for j in client.get("/api/jobs").json()["jobs"]}:
+        assert time.monotonic() < deadline, "the pause didn't stop on Cancel"
+        time.sleep(0.05)
+    assert len(calls) == 1

@@ -369,6 +369,9 @@ export async function cancelJob(jobId) {
   try { await api(`/jobs/${encodeURIComponent(jobId)}/cancel`, { method: 'POST' }); } catch (e) { toast(e.message, 'error'); }
 }
 
+/** Downloads panel opens on "In progress" while anything is running or failed (failed ones have Try again there). */
+export const drawerStartTab = () => (state.jobs.some((j) => ['queued', 'active', 'failed'].includes(j.status)) ? 'active' : 'hist');
+
 export function totalSize(items) { return items.reduce((a, it) => a + (itemSize(it) || 0), 0); }
 
 // ---------------------------------------------------------------- persistence of the links box

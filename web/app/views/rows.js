@@ -19,8 +19,10 @@ export function jobState(id) {
   const st = { queued: 'queued', active: 'active', done: 'done', skipped: 'done', failed: 'failed' }[j.status] || 'idle';
   const pct = Math.round(j.progress || 0);
   let label = `${pct}%`;
-  if (st === 'active' && j.stage && j.stage !== 'Downloading') label = SHORT_STAGE[j.stage] || 'Finishing…';
-  const indeterminate = st === 'active' && (j.stage === 'Cutting' || j.stage === 'Starting') && pct < 2;
+  const wait = st === 'active' && /trying again in (\d+) s/.exec(j.stage || '');  // YouTube "not a bot" pause
+  if (wait) label = `Retry in ${wait[1]}s`;
+  else if (st === 'active' && j.stage && j.stage !== 'Downloading') label = SHORT_STAGE[j.stage] || 'Finishing…';
+  const indeterminate = !!wait || (st === 'active' && (j.stage === 'Cutting' || j.stage === 'Starting') && pct < 2);
   return { st, pct, job: j, label, indeterminate, skipped: j.status === 'skipped' };
 }
 

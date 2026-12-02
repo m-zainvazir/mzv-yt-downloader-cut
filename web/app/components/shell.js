@@ -1,7 +1,7 @@
 // Shared pieces used by both layouts: header, links box, list-header bits, thumbnails, toast.
 import { computed } from '../../vendor/vue.esm-browser.prod.js';
 import { Icon } from './icon.js';
-import { state, view, setSetting, fetchLinks, pasteFromClipboard, removeLink, loadMore, setOwnFolder } from '../store.js';
+import { state, view, setSetting, fetchLinks, pasteFromClipboard, removeLink, loadMore, setOwnFolder, drawerStartTab } from '../store.js';
 import { splitLinks, LINK_LABEL } from '../links.js';
 import { shortDur } from '../format.js';
 
@@ -22,7 +22,7 @@ export const AppHeader = {
       setLayout: (l) => { state.ui.pop = null; setSetting({ layout: l }); },
       setPalette: (p) => setSetting({ palette: p }),
       toggleTheme: () => setSetting({ theme: isLight.value ? 'dark' : 'light' }),
-      openDrawer: () => { state.ui.drawerOpen = true; state.ui.pop = null; state.ui.drawerTab = busy.value ? 'active' : 'hist'; },
+      openDrawer: () => { state.ui.drawerOpen = true; state.ui.pop = null; state.ui.drawerTab = drawerStartTab(); },
       openSettings: () => { state.ui.settingsOpen = true; state.ui.pop = null; },
     };
   },

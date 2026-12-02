@@ -374,6 +374,12 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             raise PatchError("Tick at least one subtitle language first.")
         return await queue(items, "subtitles", lists.meta()["own_folder"])
 
+    @app.post("/api/jobs/{job_id}/retry")
+    async def retry_job(job_id: str):
+        if not jobs.retry(job_id):
+            raise PatchError("Only a failed download can be tried again.")
+        return {"ok": True}
+
     @app.post("/api/jobs/{job_id}/cancel")
     async def cancel_job(job_id: str):
         return {"ok": jobs.cancel(job_id)}
