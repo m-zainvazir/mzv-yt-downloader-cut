@@ -11,7 +11,7 @@
 ## Project summary (full details in PLAN.md)
 - **Name:** "MZV YT Downloader" (may change; keep it in one constant).
 - **What:** personal YouTube downloader with MP4 in every quality, MP3, trim (HH:MM:SS), subtitles, lyrics, artwork, history, and light/dark themes.
-- **Stack:** Python 3.12 + FastAPI engine + yt-dlp (as a library) + FFmpeg. The UI is a local web app in a **normal Chrome tab**. Launch: desktop shortcut now, packaged .exe later.
+- **Stack:** Python 3.12 + FastAPI engine + yt-dlp (as a library) + FFmpeg. The UI is a local web app in a **normal Chrome tab**; Settings → "Open the app in" can pick another browser (Chrome stays the default). Launch: desktop shortcut now, packaged .exe later.
 - **Layouts:** **Table** and **Studio** in one app, switched in the header. Table opens first. Option 1 is dropped. **Blue/Violet/Teal** colours are selectable in both layouts.
 - **Quality list:** one grouped list. MP4 first (1080p 60fps … 144p, greyed when a video lacks one; 1440p/4K only when available), then MP3 320/256/192/160/128/96/64 (CBR, no VBR).
 - **Look:** Violet first; one font (Inter). Settings: 6 bundled fonts or any installed Windows font, text size Small/Normal/Large, "When the app opens": Last list (default) or Blank.

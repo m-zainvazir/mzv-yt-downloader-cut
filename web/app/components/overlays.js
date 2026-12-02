@@ -158,6 +158,7 @@ export const SettingsDialog = {
       if (!open) return;
       fontMode.value = BUNDLED.includes(s.value.font) ? 'bundled' : 'other';
       try { engine.value = await api('/engine'); } catch { engine.value = null; }
+      loadBrowsers();
       if (fontMode.value === 'other') loadFonts();
     });
     async function loadFonts() {
@@ -170,6 +171,33 @@ export const SettingsDialog = {
       if (v === '__other') { fontMode.value = 'other'; loadFonts(); return; }
       fontMode.value = 'bundled';
       setSetting({ font: v });
+    }
+    // "Open the app in": "" = Chrome if installed (else Windows default), "default", or a browser .exe path
+    const browsers = ref(null);
+    async function loadBrowsers() {
+      try { browsers.value = await api('/browsers'); } catch { browsers.value = { browsers: [], chrome: null }; }
+    }
+    const samePath = (a, b) => !!a && !!b && a.toLowerCase() === b.toLowerCase();
+    const browserList = computed(() => (browsers.value ? browsers.value.browsers : []));
+    const browserSel = computed(() => {
+      const v = s.value.browser || '';
+      if (v === 'default') return 'default';
+      if (!v) return (browsers.value && browsers.value.chrome) || 'default';
+      return (browserList.value.find((b) => samePath(b.path, v)) || { path: v }).path;
+    });
+    const browserOther = computed(() => {
+      const v = s.value.browser || '';
+      return v && v !== 'default' && browsers.value && !browserList.value.some((b) => samePath(b.path, v)) ? v : '';
+    });
+    const exeName = (p) => p.split(/[\\/]/).pop();
+    async function onBrowser(e) {
+      const v = e.target.value;
+      if (v !== '__other') { setSetting({ browser: v }); return; }
+      e.target.value = browserSel.value;
+      try {
+        const res = await api('/pick-file', { method: 'POST', body: { what: 'browser', initial: browserOther.value || null } });
+        if (res.path) setSetting({ browser: res.path });
+      } catch (err) { toast(err.message, 'error'); }
     }
     async function pick(kind) {
       try {
@@ -203,6 +231,7 @@ export const SettingsDialog = {
     })[s.value.lyrics_as]);
     return {
       state, s, PALETTES, BUNDLED, engine, fonts, fontMode, fontSel, onFont, pick, updateNow, setSetting,
+      browsers, browserList, browserSel, browserOther, exeName, onBrowser, samePath,
       listName, where, example, existsNote, lyrAsNote, fileBase, view,
       close: () => { state.ui.settingsOpen = false; },
     };
@@ -303,6 +332,19 @@ export const SettingsDialog = {
           <span v-if="s.cookies_file" class="note mono ellipsis" style="font-size:.786rem">{{ s.cookies_file }}</span></span>
         <span style="display:flex;gap:6px"><button class="btn sm" @click="pick('file')">Choose cookies.txt…</button>
           <button v-if="s.cookies_file" class="btn sm" @click="setSetting({cookies_file: null})">Remove</button></span></div>
+      <div class="srow">
+        <span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:.929rem">Open the app in</span>
+          <span class="note">Takes effect the next time you use the desktop shortcut.</span>
+          <span v-if="browserOther" class="note mono ellipsis" style="font-size:.786rem">{{ browserOther }}</span></span>
+        <select id="mzv-browser" class="field" aria-label="Open the app in" @change="onBrowser" style="height:34px;width:260px;flex:0 0 auto">
+          <option v-if="!browsers" :value="browserSel" selected>Loading…</option>
+          <template v-else>
+            <option v-for="b in browserList" :key="b.path" :value="b.path" :selected="samePath(b.path, browserSel)">{{ b.name }}</option>
+            <option value="default" :selected="browserSel==='default'">Windows default browser</option>
+            <option v-if="browserOther" :value="browserOther" selected>{{ exeName(browserOther) }}</option>
+          </template>
+          <option value="__other">Other… (choose a .exe)</option>
+        </select></div>
       <div class="srow"><span class="note" style="color:var(--text);font-weight:600;font-size:.929rem">When the app opens</span>
         <div class="segbar" style="grid-template-columns:repeat(2,minmax(0,1fr));width:240px">
           <button class="seg" :class="{on: s.on_open==='last'}" @click="setSetting({on_open:'last'})">Last list</button>

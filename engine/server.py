@@ -26,7 +26,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import dialogs, notify, tools, updater
+from . import browsers, dialogs, notify, tools, updater
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .events import EventBus
 from .history import History
@@ -65,6 +65,7 @@ class OwnFolderBody(BaseModel):
 
 class PickBody(BaseModel):
     initial: str | None = None
+    what: Literal["cookies", "browser"] = "cookies"
 
 
 class JobsBody(BaseModel):
@@ -262,8 +263,18 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     @app.post("/api/pick-file")
     async def pick_file(body: PickBody):
-        path = await asyncio.to_thread(dialogs.ask_path, "file", "Choose your YouTube cookies.txt", body.initial)
+        if body.what == "browser":
+            path = await asyncio.to_thread(dialogs.ask_path, "file", "Choose the browser to open the app in",
+                                           body.initial, types=[("Programs", "*.exe")])
+        else:
+            path = await asyncio.to_thread(dialogs.ask_path, "file", "Choose your YouTube cookies.txt", body.initial)
         return {"path": path}
+
+    @app.get("/api/browsers")
+    async def browser_list():
+        def gather() -> dict:
+            return {"browsers": browsers.installed(), "chrome": browsers.find_chrome()}
+        return await asyncio.to_thread(gather)
 
     # ---- live updates
     @app.get("/api/events")

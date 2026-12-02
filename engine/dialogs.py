@@ -21,19 +21,21 @@ if a['kind'] == 'folder':
     r = filedialog.askdirectory(parent=root, title=a['title'], initialdir=init, mustexist=False)
 else:
     r = filedialog.askopenfilename(parent=root, title=a['title'], initialdir=init,
-                                   filetypes=[('Cookies file', '*.txt'), ('All files', '*.*')])
+                                   filetypes=[tuple(t) for t in a['types']] + [('All files', '*.*')])
 root.destroy()
 sys.stdout.write(json.dumps(r or ''))
 """
 
 
-def ask_path(kind: str, title: str, initial: str | None = None, timeout: float = 900) -> str | None:
+def ask_path(kind: str, title: str, initial: str | None = None, timeout: float = 900,
+             types: list[tuple[str, str]] | None = None) -> str | None:
     """Show a Windows folder/file picker. Returns the chosen path, or None if cancelled."""
     if initial:
         initial = initial if os.path.isdir(initial) else os.path.dirname(initial)
         if not os.path.isdir(initial or ""):
             initial = None
-    args = json.dumps({"kind": kind, "title": title, "initial": initial})
+    args = json.dumps({"kind": kind, "title": title, "initial": initial,
+                       "types": types or [("Cookies file", "*.txt")]})
     proc = subprocess.run([sys.executable, "-c", _PICKER, args], capture_output=True, text=True, timeout=timeout,
                           creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     try:

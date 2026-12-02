@@ -1,7 +1,8 @@
 """Desktop-shortcut entry point.
 
-Starts the engine (hidden, no console) if it isn't running, then opens a Chrome tab.
-If the engine is already running, it just opens another tab to it.
+Starts the engine (hidden, no console) if it isn't running, then opens a tab in the browser
+chosen in Settings ("Open the app in"; Chrome by default). If the engine is already running,
+it just opens another tab to it.
 """
 from __future__ import annotations
 
@@ -13,13 +14,14 @@ import sys
 import time
 import urllib.error
 import urllib.request
-import webbrowser
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 
+from engine import browsers  # noqa: E402
 from engine.config import APP_NAME, COOKIE_NAME, ENGINE_FILE, HOST, LOG_DIR, SECRET_FILE, ensure_dirs  # noqa: E402
+from engine.settings import SETTINGS_FILE  # noqa: E402
 
 START_TIMEOUT = 30  # seconds
 
@@ -68,33 +70,10 @@ def start_engine() -> None:
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
-def find_chrome() -> str | None:
-    candidates = []
-    for env in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
-        base = os.environ.get(env)
-        if base:
-            candidates.append(Path(base) / "Google" / "Chrome" / "Application" / "chrome.exe")
-    if os.name == "nt":
-        import winreg
-
-        for hive in (winreg.HKEY_CURRENT_USER, winreg.HKEY_LOCAL_MACHINE):
-            try:
-                with winreg.OpenKey(hive, r"Software\Microsoft\Windows\CurrentVersion\App Paths\chrome.exe") as key:
-                    candidates.insert(0, Path(winreg.QueryValue(key, None)))
-            except OSError:
-                pass
-    for c in candidates:
-        if c.is_file():
-            return str(c)
-    return None
-
-
-def open_tab(url: str) -> None:
-    chrome = find_chrome()
-    if chrome:
-        subprocess.Popen([chrome, url], close_fds=True)
-    else:
-        webbrowser.open(url)
+def chosen_browser() -> str:
+    """Settings > "Open the app in", read straight from the file (the engine may not be running yet)."""
+    value = (read_json(SETTINGS_FILE) or {}).get("browser")
+    return value if isinstance(value, str) else browsers.AUTO
 
 
 def show_error(message: str) -> None:
@@ -119,7 +98,7 @@ def main() -> None:
     port, secret = found
     code = call(port, secret, "/api/launch-code", method="POST")
     url = f"http://{HOST}:{port}/" + (f"?code={code['code']}" if code else "")
-    open_tab(url)
+    browsers.open_url(url, chosen_browser())
 
 
 if __name__ == "__main__":

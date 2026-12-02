@@ -9,7 +9,7 @@ import os
 import threading
 from typing import Any, Literal
 
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from .config import DATA_DIR
 
@@ -24,6 +24,7 @@ class Settings(BaseModel):
     font: str = Field("Inter", max_length=80)
     text_size: Literal["small", "normal", "large"] = "normal"
     on_open: Literal["last", "blank"] = "last"
+    browser: str = Field("", max_length=1000)  # "" Chrome (else Windows default) · "default" · path to a browser .exe
     # New videos
     default_kind: Literal["mp3", "mp4"] = "mp3"
     default_q: str = "128"
@@ -40,6 +41,13 @@ class Settings(BaseModel):
     auto_update: bool = True
     cookies_file: str | None = None
     ffmpeg_dir: str | None = None
+
+    @field_validator("browser")
+    @classmethod
+    def _browser(cls, v: str) -> str:
+        if v in ("", "default") or v.lower().endswith(".exe"):
+            return v
+        raise ValueError("Choose a browser's .exe file")
 
 
 def _clean(raw: dict[str, Any]) -> Settings:

@@ -41,10 +41,10 @@ Rule: all project files stay inside this folder.
 |---|---|
 | Name | **MZV YT Downloader** (one config constant, so renaming is a one-line change). Icon: "MZV" monogram |
 | Stack | Python 3.12 + FastAPI "engine", yt-dlp as a Python library, FFmpeg for merging/cutting/converting |
-| UI | Local web app on `127.0.0.1`, opened in a **normal Chrome tab**. One app, **two layouts (Table, Studio)** switched in the header. Table opens on first launch, then it remembers the last one |
+| UI | Local web app on `127.0.0.1`, opened in a **normal Chrome tab** (Settings → "Open the app in" picks another browser: any installed one, the Windows default, or any .exe; added 2 Dec 2026). One app, **two layouts (Table, Studio)** switched in the header. Table opens on first launch, then it remembers the last one |
 | Colours | **Blue, Violet and Teal** all available in both layouts (header dots + Settings), with light/dark for each. **Violet** on first launch, then it remembers. You may settle on one later |
 | Font | One font for every colour: **Inter** (bundled, works offline). Settings: pick from 6 bundled fonts (Inter, Segoe UI, Roboto, Open Sans, Nunito, Source Sans 3) **or any font installed on Windows**, plus **text size** Small / Normal / Large |
-| Launch | **(a) now:** desktop shortcut → engine starts hidden → Chrome tab opens. **(b) later:** packaged `.exe` |
+| Launch | **(a) now:** desktop shortcut → engine starts hidden → a tab opens in the chosen browser (Chrome by default). **(b) later:** packaged `.exe` |
 | Default output | **MP3 · 128 kbps, constant bitrate**, for every newly added video |
 | Quality list | One list like your picture: **MP4** group (1080p 60fps … 144p; **1440p/4K at the top only when a video has them**), then **MP3** group (**320, 256, 192, 160, 128, 96, 64 kbps**, all constant bitrate, no VBR). Sizes next to each. Options a video doesn't have are **greyed out**, not hidden |
 | Subtitles | **Download now** = subtitle file(s) only. **With the video download** = Off / Embed / **Burn in**. Several languages at once. Embed puts the languages inside the MP4 only (no extra .srt) |
@@ -294,7 +294,7 @@ Rules: single videos never get a folder; ticking only 3 of the 20 still uses "Gy
 
 ## 11. App lifecycle
 
-- **Launcher:** desktop shortcut starts the engine (no console window) and opens a Chrome tab. If it's already running, it just opens another tab to the same engine.
+- **Launcher:** desktop shortcut starts the engine (no console window) and opens a tab in the browser chosen in Settings (Chrome by default; the Windows default browser if Chrome isn't installed). If it's already running, it just opens another tab to the same engine.
 - **Closing the tab:** downloads keep going. When idle with no tab open for ~2 minutes, the engine exits.
 - **Notification:** Windows toast when a batch finishes.
 - **Data:** everything inside the app's folder:
