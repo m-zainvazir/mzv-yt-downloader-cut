@@ -180,6 +180,7 @@ def test_event_bus_delivers_from_threads():
         bus = EventBus()
         bus.attach(asyncio.get_running_loop())
         stream = bus.stream(lambda: [("hello", {"n": 0})])
+        assert (await stream.__anext__()).startswith("retry: ")
         first = await stream.__anext__()
         threading.Thread(target=lambda: bus.publish("items", {"n": 1})).start()
         second = await asyncio.wait_for(stream.__anext__(), 2)
@@ -189,3 +190,21 @@ def test_event_bus_delivers_from_threads():
     first, second = asyncio.run(run())
     assert first.startswith("event: hello") and '"n":0' in first
     assert second.startswith("event: items") and '"n":1' in second
+
+
+def test_event_bus_close_ends_streams():
+    """A stopping engine must let go of open tabs, or shutdown hangs and the tab never finds the new engine."""
+    async def run():
+        bus = EventBus()
+        bus.attach(asyncio.get_running_loop())
+        stream = bus.stream(lambda: [("hello", {})])
+        await stream.__anext__()  # retry
+        await stream.__anext__()  # hello
+        threading.Thread(target=bus.close).start()
+        with pytest.raises(StopAsyncIteration):
+            await asyncio.wait_for(stream.__anext__(), 2)
+        later = [x async for x in bus.stream(lambda: [("hello", {})])]
+        return bus.listeners, later
+
+    listeners, later = asyncio.run(run())
+    assert listeners == 0 and later == []

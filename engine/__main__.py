@@ -93,9 +93,12 @@ def main() -> None:
     atexit.register(cleanup)
     log.info("Engine starting on http://%s:%s (pid %s)", HOST, port, os.getpid())
     app = create_app(secret, port)
-    server = uvicorn.Server(uvicorn.Config(app, log_config=None, access_log=False, lifespan="on"))
+    # timeout_graceful_shutdown: never let a stuck connection keep a stopping engine alive.
+    server = uvicorn.Server(uvicorn.Config(app, log_config=None, access_log=False, lifespan="on",
+                                           timeout_graceful_shutdown=5))
 
     def request_exit() -> None:
+        app.state.bus.close()  # end the tabs' live streams, or shutdown waits on them forever
         server.should_exit = True
 
     def restart() -> None:
