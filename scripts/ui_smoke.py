@@ -19,7 +19,7 @@ SHOTS = ROOT / "data" / "ui-shots"
 shutil.rmtree(RUN, ignore_errors=True)
 (RUN / "tmp").mkdir(parents=True, exist_ok=True)
 SHOTS.mkdir(parents=True, exist_ok=True)
-os.environ.update({"MZV_DATA_DIR": str(RUN / "data"), "MZV_DEMO_DELAY": "0.05",
+os.environ.update({"MZV_DATA_DIR": str(RUN / "data"), "MZV_DEMO_DELAY": "0.05", "MZV_NO_NOTIFY": "1",
                    "TEMP": str(RUN / "tmp"), "TMP": str(RUN / "tmp")})
 sys.path.insert(0, str(ROOT))
 

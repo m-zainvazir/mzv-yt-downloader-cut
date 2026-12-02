@@ -7,6 +7,7 @@ registration of the app's notification ID (asked about in PLAN §17).
 from __future__ import annotations
 
 import logging
+import os
 import subprocess
 from xml.sax.saxutils import escape
 
@@ -33,6 +34,9 @@ def toast_script(title: str, body: str, app_id: str = POWERSHELL_AUMID) -> str:
 
 
 def show(body: str, title: str = APP_NAME) -> bool:
+    if os.environ.get("MZV_NO_NOTIFY") == "1":  # tests: never pop real Windows notifications
+        log.info("Notification (silenced): %s", body)
+        return False
     try:
         subprocess.Popen(["powershell", "-NoProfile", "-NonInteractive", "-WindowStyle", "Hidden", "-Command",
                           toast_script(title, body)], creationflags=NO_WINDOW,

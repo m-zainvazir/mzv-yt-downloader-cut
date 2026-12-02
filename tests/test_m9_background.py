@@ -49,3 +49,11 @@ def test_cookies_are_copied_into_data(tmp_path):
     assert (DATA_DIR / "cookies.txt").read_text(encoding="utf-8").startswith("# Netscape")
     assert c.put("/api/settings", json={"cookies_file": str(tmp_path / "missing.txt")}).status_code == 400
     c.put("/api/settings", json={"cookies_file": None})
+
+
+def test_tests_never_pop_real_notifications(monkeypatch):
+    """Test downloads used to show real "Your download finished" toasts on the desktop."""
+    popped = []
+    monkeypatch.setattr(notify.subprocess, "Popen", lambda *a, **k: popped.append(a))
+    assert notify.show("Your download finished.") is False
+    assert popped == []
