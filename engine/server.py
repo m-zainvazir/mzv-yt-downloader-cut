@@ -1,8 +1,8 @@
 """The FastAPI app: security guard, unlock flow, static files and the API (PLAN §6).
 
 Security (PLAN §13):
-- Listens on 127.0.0.1 only.
-- Host header must be 127.0.0.1:<port> or localhost:<port> (blocks DNS-rebinding pages).
+- Desktop: listens on 127.0.0.1 only. Server profile (PLAN §18): see engine/deploy.py.
+- Host header must be 127.0.0.1:<port>, localhost:<port> or the public address (blocks DNS-rebinding pages).
 - Requests that change things must come from our own page (Origin check).
 - /api/* needs the key cookie. The cookie is set when the launcher opens the tab
   with a one-time code, so no other website or program can drive the engine.
@@ -26,8 +26,9 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import browsers, dialogs, notify, tools, updater
+from . import browsers, deploy as deployment, dialogs, notify, tools, updater
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
+from .deploy import Deploy
 from .events import EventBus
 from .history import History
 from .jobs import OUTBOX, JobManager
@@ -43,6 +44,10 @@ LOCKED_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><tit
 <style>body{{font-family:system-ui,'Segoe UI',sans-serif;background:#f4f5f7;color:#15171c;display:grid;place-items:center;min-height:100vh;margin:0}}
 div{{max-width:420px;padding:24px;text-align:center}}@media (prefers-color-scheme:dark){{body{{background:#0b0c10;color:#ecedf1}}}}</style></head>
 <body><div><h1 style="font-size:20px">{name}</h1><p>Open the app from its desktop shortcut.</p></div></body></html>"""
+
+
+class NotOnServer(Exception):
+    """A desktop-only helper was asked for on a server."""
 
 
 class ResolveBody(BaseModel):
@@ -93,9 +98,10 @@ def make_backend(demo: bool, settings: SettingsStore):
 
 
 def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int = DETAIL_WORKERS,
-               spacing: float | None = None) -> FastAPI:
+               spacing: float | None = None, deploy: Deploy | None = None) -> FastAPI:
     if demo is None:
         demo = os.environ.get("MZV_DEMO") == "1"
+    deploy = deploy or deployment.get()
     bus = EventBus()
     settings = SettingsStore()
     tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
@@ -117,8 +123,10 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         threading.Timer(1.0, restart).start()
 
     def on_batch_done(summary: dict) -> None:
-        if settings.get().notify:
-            notify.show(notify.batch_text(summary["count"], summary["failed"]))
+        text = notify.batch_text(summary["count"], summary["failed"])
+        if settings.get().notify and deploy.desktop:
+            notify.show(text)
+        bus.publish("batch_done", {"count": summary["count"], "failed": summary["failed"], "text": text})
         if getattr(app.state, "pending_restart", False):
             app.state.pending_restart = False
             restart_when_idle()
@@ -151,7 +159,8 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         lists.start()
         jobs.start()
         threading.Thread(target=auto_update, name="auto-update", daemon=True).start()
-        watcher = asyncio.create_task(idle_watch()) if getattr(app.state, "request_exit", None) else None
+        # Desktop only: a server keeps running with no tab open.
+        watcher = asyncio.create_task(idle_watch()) if deploy.desktop and getattr(app.state, "request_exit", None) else None
         try:
             yield
         finally:
@@ -163,9 +172,9 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.bus, app.state.settings, app.state.lists, app.state.demo = bus, settings, lists, demo
-    app.state.jobs, app.state.history = jobs, history
-    hosts = {f"127.0.0.1:{port}", f"localhost:{port}"}
-    origins = {f"http://{h}" for h in hosts}
+    app.state.jobs, app.state.history, app.state.deploy = jobs, history, deploy
+    hosts = deploy.allowed_hosts(port)
+    origins = deploy.allowed_origins(port)
     launch_codes: dict[str, float] = {}
 
     def has_key(request: Request) -> bool:
@@ -173,7 +182,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     @app.middleware("http")
     async def guard(request: Request, call_next):
-        if request.headers.get("host", "") not in hosts:
+        if request.headers.get("host", "").lower() not in hosts:
             return PlainTextResponse("Forbidden", status_code=403)
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             origin = request.headers.get("origin")
@@ -226,7 +235,8 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             ff = tools.find_ffmpeg_dir(settings.get().ffmpeg_dir)
             node = tools.find_node()
             return {"app": APP_NAME, "demo": demo, "yt_dlp": tools.ytdlp_version(), "ffmpeg": tools.ffmpeg_version(ff),
-                    "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node), "data_dir": str(DATA_DIR)}
+                    "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node), "data_dir": str(DATA_DIR),
+                    "deploy": deploy.public()}
 
         return await asyncio.to_thread(gather)
 
@@ -251,18 +261,30 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             result["can_try_nightly"] = True
         return result
 
-    # ---- Windows helpers for Settings
+    # ---- Windows helpers for Settings (desktop only: on a server they would act on the server, not the user's PC)
+    def desktop_only() -> None:
+        if not deploy.desktop:
+            raise NotOnServer()
+
+    @app.exception_handler(NotOnServer)
+    async def not_on_server(_request: Request, _exc: NotOnServer):
+        return JSONResponse({"error": "That only works in the desktop app."}, status_code=404)
+
     @app.get("/api/fonts")
     async def fonts():
+        if not deploy.desktop:
+            return {"fonts": []}  # the bundled fonts still work; installed ones are on each person's own PC
         return {"fonts": await asyncio.to_thread(dialogs.list_windows_fonts)}
 
     @app.post("/api/pick-folder")
     async def pick_folder(body: PickBody):
+        desktop_only()
         path = await asyncio.to_thread(dialogs.ask_path, "folder", "Choose where downloads go", body.initial)
         return {"path": path}
 
     @app.post("/api/pick-file")
     async def pick_file(body: PickBody):
+        desktop_only()
         if body.what == "browser":
             path = await asyncio.to_thread(dialogs.ask_path, "file", "Choose the browser to open the app in",
                                            body.initial, types=[("Programs", "*.exe")])
@@ -272,6 +294,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     @app.get("/api/browsers")
     async def browser_list():
+        desktop_only()
         def gather() -> dict:
             return {"browsers": browsers.installed(), "chrome": browsers.find_chrome()}
         return await asyncio.to_thread(gather)
@@ -330,18 +353,22 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         return {"ok": True}
 
     # ---- downloads
+    def to_browser() -> bool:
+        return deploy.delivery == "browser" or settings.get().save == "chrome"
+
     async def destination(title: str) -> Path | None:
         s = settings.get()
+        if to_browser():
+            return OUTBOX
         if s.save == "ask":
             chosen = await asyncio.to_thread(dialogs.ask_path, "folder", title, s.folder)
             return Path(chosen) if chosen else None
-        if s.save == "chrome":
-            return OUTBOX
         return Path(s.folder)
 
     def where_text(dest: Path, n: int, own: bool) -> str:
-        s = settings.get()
-        if s.save == "chrome":
+        if deploy.delivery == "browser":
+            return "Each file comes to this browser as it finishes. Keep this tab open."
+        if to_browser():
             return "Each file goes to Chrome as it finishes. Keep this tab open."
         return f"Saving to {dest}" + (", each playlist or channel in its own folder." if own else ".")
 
@@ -349,7 +376,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         dest = await destination("Where should these downloads go?")
         if dest is None:
             return {"jobs": [], "message": "Cancelled: no folder was chosen."}
-        created = jobs.add(items, kind=kind, dest_dir=dest, own_folder=own_folder)
+        created = jobs.add(items, kind=kind, dest_dir=dest, own_folder=own_folder, via_browser=to_browser())
         n = len(created)
         lead = ("Added to downloads. " if n == 1 else f"{n} videos added to downloads. ") if kind == "media" else \
             ("Saving subtitle files. " if n > 1 else "Saving the subtitle file. ")
@@ -405,6 +432,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     @app.post("/api/open-folder")
     async def open_folder(body: PathBody):
+        desktop_only()
         p = Path(body.path)
         if not p.exists():
             raise PatchError("That file isn’t there any more (moved or deleted).")

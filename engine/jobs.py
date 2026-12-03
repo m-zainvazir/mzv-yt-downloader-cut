@@ -148,24 +148,29 @@ class JobManager:
             self._bus.publish("jobs", {"jobs": [self.public(self._jobs[i]) for i in self._order]})
 
     # ---- adding
-    def add(self, items: list[dict], *, kind: str = "media", dest_dir: Path, own_folder: bool = False) -> list[dict]:
+    def add(self, items: list[dict], *, kind: str = "media", dest_dir: Path, own_folder: bool = False,
+            via_browser: bool | None = None) -> list[dict]:
+        """via_browser: hand finished files to the browser (Settings A, or MZV_DELIVERY=browser).
+        None = follow Settings → Where files go."""
         settings = self._settings()
+        if via_browser is None:
+            via_browser = settings.save == "chrome"
         created = []
         with self._lock:
             for it in items:
                 snap = copy.deepcopy(it)
                 folder = Path(dest_dir)
                 src = snap.get("source") or {}
-                if own_folder and src.get("folder") and settings.save != "chrome":
+                if own_folder and src.get("folder") and not via_browser:
                     folder = folder / sanitize(src["folder"])
                 job_id = uuid.uuid4().hex[:12]
-                if settings.save == "chrome":
+                if via_browser:
                     folder = OUTBOX / job_id
                 job = {
                     "id": job_id, "item_id": snap["id"], "kind": kind, "item": snap,
                     "title": snap.get("title") or snap["id"], "thumbnail": snap.get("thumbnail") or "",
                     "desc": describe(snap, kind), "status": "queued", "stage": "", "progress": 0.0, "speed": None,
-                    "eta": None, "error": None, "files": [], "dest_dir": str(folder), "via_chrome": settings.save == "chrome",
+                    "eta": None, "error": None, "files": [], "dest_dir": str(folder), "via_chrome": via_browser,
                     "if_exists": settings.if_exists, "created": time.time(), "finished": None, "tmp": None,
                 }
                 self._jobs[job_id] = job

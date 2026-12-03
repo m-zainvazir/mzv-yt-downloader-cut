@@ -437,6 +437,10 @@ A **profile** (`desktop` / `server`) sets defaults for three switches and turns 
 | C7 | `deploy/`: Dockerfile (amd64 + arm64: Python 3.12, FFmpeg, Deno), `compose.yaml` (app, Caddy, bgutil, DuckDNS updater; optional WARP and cloudflared), `.env.example`, step-by-step guide; full local test run in server mode |
 | C8 | Go live on Oracle (you create the account and sign in to DuckDNS; I give each step), real YouTube test of ~10 downloads from the cloud address, results recorded here, then you pick the fallback |
 
+### Build status
+
+- **C1 done (3 Dec 2026).** `engine/deploy.py` reads the `MZV_*` settings and explains any wrong value in plain words. The server profile listens on the configured address and port (no random-port fallback), logs to the console too (`docker logs`), keeps running with no tab open, restarts by exiting (Docker starts it again), turns off the Windows-only helpers (pickers, Explorer, installed fonts and browsers, Windows notifications), and sends every download to the browser whatever Settings says. Host/Origin checks accept the public address. `/api/engine` now tells the page which profile it runs as and what it can show. A `batch_done` event is sent for browser notifications later. Desktop behaviour is unchanged. Until C3 the engine refuses `MZV_AUTH=accounts|header` rather than running a server nobody can log in to. Tests: 110 passed (23 new in `tests/test_deploy.py`); the Chrome run passed 8 times out of 9 (one unexplained browser console error that didn't come back).
+
 ### Risks
 
 - YouTube is likely to block the cloud address (often from the first request); C8 measures it and the fallback is a setting.
