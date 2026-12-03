@@ -1,6 +1,6 @@
 # MZV YT Downloader — Project Plan
 
-Status: **M0–M10 built** (6 Nov 2026). Next: **M11, your comparison session** (§15 item 4), then you pick a layout. M12 (packaged `.exe`) is for later.
+Status: **M0–M10 built** (6 Nov 2026). Next: **M11, your comparison session** (§15 item 4), then you pick a layout. M12 (packaged `.exe`) is for later. **Now (3 Dec 2026): cloud deployment, milestones C1–C8 in §18.**
 
 | Milestone | What was built |
 |---|---|
@@ -386,3 +386,60 @@ Smaller things from the third round:
 Question from the build (my pick in brackets):
 
 1. **Notification name:** Windows shows the "downloads finished" notification under "Windows PowerShell". To show "MZV YT Downloader" with its icon, the app needs one small registry entry for your user account (HKCU\Software\Classes\AppUserModelId\MZV.YTDownloader; no files outside this folder). Add it? (yes)
+
+---
+
+## 18. Cloud deployment (option 7) — planned 3 Dec 2026, approved
+
+Background: `reports/Free hosting options summary.md` (9 hosting options, ranked by how likely YouTube is to block them). You chose **#7, a free cloud server, for now**, built so that any other option is a settings change rather than new code.
+
+### Decisions (3 Dec 2026)
+
+| Topic | Decision |
+|---|---|
+| Provider | **Oracle Always Free**, Ampere A1 (Arm), 2 OCPU / 12 GB, 10 TB/month traffic. Check in C8 whether Pay-As-You-Go stops idle reclamation |
+| Log-in | **Accounts you create**: you are the admin; Settings → Users adds a username + password per person. Each person has their own list, history, downloads and look settings |
+| Address | **Free DuckDNS name** (e.g. `mzv-yt.duckdns.org`); Caddy gets the HTTPS certificate automatically. The DuckDNS token lives only in the server's `.env` |
+| If YouTube blocks the server | **Decide after the C8 test.** Every fallback is built as a switch (proxy → home PC over Tailscale, WARP, paid proxy; cookies of a throwaway account; PO-token helper) and measured on the real server |
+| Desktop app | Stays exactly as it is, alongside the server |
+| Smaller defaults (say if you want any changed) | Files kept on the server **24 h**, then deleted; **20 GB** disk limit; **1** download at a time on the server (admin can raise); image **built on the VM** from the GitHub repo (no public registry image); browser notifications replace Windows ones on the server |
+
+### One codebase, three switches
+
+A **profile** (`desktop` / `server`) sets defaults for three switches and turns the Windows-only parts (pickers, Explorer, Windows notifications, opening a browser, idle exit) on or off.
+
+| Switch | Values |
+|---|---|
+| Who can use it (`MZV_AUTH`) | `local` (desktop-shortcut key, today) · `accounts` (the app's own log-in) · `header` (trust Tailscale / Cloudflare Access identity) |
+| Where files go (`MZV_DELIVERY`) | `folder` (today) · `browser` (each person downloads to their own device) |
+| Where YouTube traffic leaves from (`MZV_YT_PROXY`) | empty = direct · any proxy URL (home PC via Tailscale, WARP, paid). Plus the optional PO-token helper and an admin cookies.txt |
+
+| Option | Profile | Log-in | Files | YouTube traffic | Runs as |
+|---|---|---|---|---|---|
+| **7. Free cloud server (now)** | server | accounts | browser | direct (proxy if blocked) | Docker on the VM + Caddy |
+| 6. Cloud, traffic via home | server | accounts | browser | proxy → home PC | same, one setting changed |
+| 5. Spare home machine | server | any | browser | direct | same Docker image |
+| 2. Your PC + Tailscale | server | header | browser | direct | your PC |
+| 3. Your PC + Cloudflare | server | header | browser | direct | same image + `cloudflared` |
+| 4. Other tunnels | server | accounts | browser | direct | your PC |
+| 1. Everyone's own copy | desktop | local | folder | direct | M12 installer |
+
+### Milestones
+
+| # | Deliverable |
+|---|---|
+| C1 | Deployment config (profile + switches from `MZV_*` environment variables) and the platform layer; desktop unchanged |
+| C2 | Users and per-user data: list, history, downloads, settings split (per-user look/defaults vs server-wide engine settings); existing history moved to your user |
+| C3 | Log-in modes `accounts` and `header`; public-internet hardening (HTTPS-only cookies, log-in rate limit, Host/Origin from the public address, forwarded headers from Caddy only) |
+| C4 | Mockups of the new screens (log-in, Settings → Users, server-mode Settings, file-ready downloads, "YouTube blocked this server") → your pick → build |
+| C5 | Browser delivery in server mode, deleting files after 24 h, disk limit; folder-only controls hidden |
+| C6 | YouTube traffic switches (proxy, PO-token helper, cookies upload, clear block messages); yt-dlp updates into `data/` (`pip --target`), restart = exit and let Docker restart it |
+| C7 | `deploy/`: Dockerfile (amd64 + arm64: Python 3.12, FFmpeg, Deno), `compose.yaml` (app, Caddy, bgutil, DuckDNS updater; optional WARP and cloudflared), `.env.example`, step-by-step guide; full local test run in server mode |
+| C8 | Go live on Oracle (you create the account and sign in to DuckDNS; I give each step), real YouTube test of ~10 downloads from the cloud address, results recorded here, then you pick the fallback |
+
+### Risks
+
+- YouTube is likely to block the cloud address (often from the first request); C8 measures it and the fallback is a setting.
+- Oracle sign-up often fails at the card check; Arm capacity can be "out of stock"; idle free VMs can be reclaimed.
+- No GPU: Precise cuts, burn-in and "Convert to H.264" use the CPU and are several times slower. MP3 and normal downloads are fine.
+- On the public internet, log-in and HTTPS are required, not optional.
