@@ -3,7 +3,7 @@
 ## Rules for working in this project
 - **Keep every file inside this folder** (`D:\Projects\My\YT_Downloader_Cut_Convert`). Don't write to C:, AppData, the temp scratchpad, or Claude Code's memory folder. Notes go in this file or in PLAN.md.
 - **Building started** on 6 Nov 2026 (user said "go"); M0–M10 are done. Work milestone by milestone (PLAN.md §16), commit after each. New UI-heavy ideas still get shown visually first.
-- **Git:** commits use **zainvazir1@gmail.com** (repo-local `git config user.email`; the user asked for this address). Don't change global git settings.
+- **Git:** commits use **zainvazir1@gmail.com** (repo-local `git config user.email`; the user asked for this address). Don't change global git settings. **GitHub:** `origin` = https://github.com/m-zainvazir/mzv-yt-downloader-cut (**public**, set up 3 Dec 2026); push `main` when the user asks. `data\` is git-ignored and must never be pushed.
 - **Tests write only inside `data\`** (pytest `--basetemp=data/pytest-tmp`, `MZV_DATA_DIR`, Playwright profile/TEMP in `data\ui-run`). Never let a test download into the real `D:\Downloads\YouTube`.
 - **Show UI options visually before building UI-heavy features**, and wait for a pick. The first option follows the user's spec exactly; others can improvise, and every change from their spec must be listed and explained.
 - Ask about anything unclear, even minor things; give a recommended answer with each question.
