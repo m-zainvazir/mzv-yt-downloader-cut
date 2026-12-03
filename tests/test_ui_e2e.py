@@ -21,3 +21,13 @@ def test_ui_smoke_in_chrome():
     print(proc.stdout[-3000:])
     assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
     assert "unexpected errors: 0" in proc.stdout
+
+
+@pytest.mark.skipif(os.environ.get("MZV_E2E") != "1", reason="set MZV_E2E=1 to run the browser test")
+def test_server_log_in_and_download_in_chrome():
+    """PLAN §18: the server profile in Chrome: log-in page, wrong password, log in, file arrives, log out."""
+    proc = subprocess.run([sys.executable, str(ROOT / "scripts" / "ui_server_smoke.py")], capture_output=True, text=True,
+                          timeout=600, cwd=str(ROOT))
+    print(proc.stdout[-3000:])
+    assert proc.returncode == 0, proc.stdout[-3000:] + proc.stderr[-3000:]
+    assert "unexpected errors: 0" in proc.stdout and proc.stdout.count("ok:") == 5

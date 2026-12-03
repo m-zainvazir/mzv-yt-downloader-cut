@@ -25,9 +25,22 @@ def test_no_settings_is_the_desktop_app():
                                       "notify": True}
 
 
-def test_server_defaults_need_log_in_which_comes_in_c3():
-    with pytest.raises(DeployError, match="isn't built yet"):
-        load({"MZV_PROFILE": "server", "MZV_PUBLIC_URL": PUBLIC})
+def test_server_defaults():
+    d = load({"MZV_PROFILE": "server", "MZV_PUBLIC_URL": PUBLIC})
+    assert (d.auth, d.delivery, d.host, d.port) == ("accounts", "browser", "0.0.0.0", 8080)
+    assert d.secure_cookies and not d.desktop
+    assert d.is_trusted_proxy("172.18.0.5") and not d.is_trusted_proxy("203.0.113.9")
+
+
+def test_header_log_in_needs_its_header_name():
+    with pytest.raises(DeployError, match="MZV_AUTH_HEADER"):
+        load({"MZV_PROFILE": "server", "MZV_PUBLIC_URL": PUBLIC, "MZV_AUTH": "header"})
+    d = load({"MZV_PROFILE": "server", "MZV_PUBLIC_URL": PUBLIC, "MZV_AUTH": "header",
+              "MZV_AUTH_HEADER": "Tailscale-User-Login", "MZV_TRUSTED_PROXIES": "100.64.0.0/10"})
+    assert d.auth_header == "Tailscale-User-Login" and d.is_trusted_proxy("100.101.1.2")
+    assert not d.is_trusted_proxy("127.0.0.1")
+    with pytest.raises(DeployError, match="isn't an IP address"):
+        load({"MZV_TRUSTED_PROXIES": "my-proxy"})
 
 
 @pytest.mark.parametrize("env, message", [
@@ -60,7 +73,7 @@ def test_values_are_read_and_tidied():
 
 # ---------------------------------------------------------------- the server profile
 
-# Log-in for servers arrives in C3; until then the server profile is tested with the desktop key.
+# These C1 tests use the desktop key on a server profile; log-in itself is tested in tests/test_login.py.
 SERVER = Deploy(profile="server", auth="local", delivery="browser", host="0.0.0.0", port=8080, public_url=PUBLIC)
 
 

@@ -88,5 +88,12 @@ class Workspaces:
         for ws in spaces:
             ws.lists.stop()
 
+    def drop(self, user: str) -> None:
+        """Forget a removed person's workspace (their files are deleted by the caller)."""
+        with self._lock:
+            ws = self._spaces.pop(user, None)
+        if ws:
+            ws.lists.stop()
+
     def resolving(self) -> bool:
         return any(ws.lists.meta()["resolving"] for ws in self.all())

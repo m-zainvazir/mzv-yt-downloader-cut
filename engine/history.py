@@ -84,6 +84,10 @@ class History:
             self._db.execute("DELETE FROM downloads WHERE user=?", (user,))
             self._db.commit()
 
+    def users(self) -> set[str]:
+        with self._lock:
+            return {r[0] for r in self._db.execute("SELECT DISTINCT user FROM downloads")}
+
     def close(self) -> None:
         with self._lock:
             self._db.close()

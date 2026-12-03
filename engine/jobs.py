@@ -258,6 +258,20 @@ class JobManager:
                 self._jobs.pop(job_id)
         self._publish(True)
 
+    def forget_user(self, user: str) -> None:
+        """A removed person: stop their downloads and drop their jobs and waiting files."""
+        with self._lock:
+            mine = [jid for jid, j in self._jobs.items() if j["user"] == user]
+            for jid in mine:
+                self._cancel[jid].set()
+                if self._jobs[jid]["status"] != "active":  # an active one removes itself when it stops
+                    self._order.remove(jid)
+                    self._jobs.pop(jid)
+                self._deliveries.pop(jid, None)
+                shutil.rmtree(OUTBOX / jid, ignore_errors=True)
+            self._users.discard(user)
+            self._batches.pop(user, None)
+
     def claim_delivery(self, job_id: str, user: str | None = None) -> list[dict] | None:
         with self._lock:
             if user is not None and self._owner(job_id) != user:

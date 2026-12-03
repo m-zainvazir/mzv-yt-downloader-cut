@@ -18,8 +18,14 @@ export async function api(path, { method = 'GET', body } = {}) {
   }
   let data = null;
   try { data = await res.json(); } catch { /* empty body */ }
+  if (res.status === 401 && data && data.error === 'login') toLogin();
   if (!res.ok) throw new ApiError((data && data.error) || `Request failed (${res.status})`, res.status);
   return data;
+}
+
+/** Server log-in (PLAN §18): when the session has ended, go to the log-in page. */
+function toLogin() {
+  if (location.pathname !== '/login') location.replace('/login');
 }
 
 /** Opens /api/events and calls handlers[eventName](data). EventSource reconnects by itself. */
@@ -32,6 +38,12 @@ export function connectEvents(handlers) {
     });
   }
   es.onopen = () => handlers._open && handlers._open();
-  es.onerror = () => handlers._error && handlers._error();
+  es.onerror = () => {
+    // The stream can't show why it failed; ask, so an ended session leads to the log-in page.
+    fetch('/api/me').then(async (r) => {
+      if (r.status === 401 && ((await r.json().catch(() => null)) || {}).error === 'login') toLogin();
+    }).catch(() => {});
+    if (handlers._error) handlers._error();
+  };
   return () => es.close();
 }

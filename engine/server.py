@@ -6,6 +6,8 @@ Security (PLAN §13):
 - Requests that change things must come from our own page (Origin check).
 - /api/* needs the key cookie. The cookie is set when the launcher opens the tab
   with a one-time code, so no other website or program can drive the engine.
+- On a server (MZV_AUTH=accounts or header, PLAN §18 C3) a log-in session or the trusted proxy's
+  identity header takes the key's place, and only admins manage users and server-wide settings.
 """
 from __future__ import annotations
 
@@ -26,7 +28,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import browsers, deploy as deployment, dialogs, notify, tools, updater
+from . import auth, browsers, deploy as deployment, dialogs, notify, tools, updater
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .deploy import Deploy
 from .events import EventBus
@@ -34,7 +36,8 @@ from .history import History
 from .jobs import OUTBOX, JobManager
 from .listing import DETAIL_SPACING, DETAIL_WORKERS, ListManager, PatchError
 from .settings import AdminOnly, SERVER_FIELDS, SettingsStore
-from .workspaces import OWNER, Workspace, Workspaces
+from .users import LoginLimiter, UserError, Users
+from .workspaces import OWNER, USERS_DIR, Workspace, Workspaces
 
 LAUNCH_CODE_TTL = 60  # seconds a one-time launch code stays valid
 IDLE_EXIT = 120       # seconds with no tab and nothing running before the engine exits
@@ -86,6 +89,32 @@ class UpdateBody(BaseModel):
     pre: bool = False
 
 
+class LoginBody(BaseModel):
+    name: str = Field(max_length=200)
+    password: str = Field(max_length=500)
+
+
+class PasswordBody(BaseModel):
+    old: str = Field(max_length=500)
+    new: str = Field(max_length=500)
+
+
+class NewUserBody(BaseModel):
+    name: str = Field(max_length=200)
+    password: str | None = Field(None, max_length=500)
+    admin: bool = False
+
+
+class UserPatchBody(BaseModel):
+    password: str | None = Field(None, max_length=500)
+    admin: bool | None = None
+    disabled: bool | None = None
+
+
+SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "same-origin", "X-Frame-Options": "DENY"}
+OPEN_PATHS = {"/login", "/logout", "/api/login"}  # reachable without being logged in
+
+
 def make_backend(demo: bool, settings: SettingsStore):
     if demo:
         from .demo import DemoBackend
@@ -101,11 +130,14 @@ def make_backend(demo: bool, settings: SettingsStore):
 def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int = DETAIL_WORKERS,
                spacing: float | None = None, deploy: Deploy | None = None,
                identify: Callable[[Request], str] | None = None) -> FastAPI:
-    """identify(request) -> user id: who is asking. Until log-in exists (C3) everyone is the owner."""
+    """identify(request) -> user id: who is asking. Normally the log-in decides (request.state.user);
+    tests may pass their own."""
     if demo is None:
         demo = os.environ.get("MZV_DEMO") == "1"
     deploy = deploy or deployment.get()
-    identify = identify or (lambda _request: OWNER)
+    identify = identify or (lambda request: request.state.user)
+    users = Users() if deploy.auth != "local" else None
+    limiter = LoginLimiter()
     bus = EventBus()
     settings = SettingsStore()  # server-wide settings, and the owner's personal ones (PLAN §18, C2)
     tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
@@ -122,7 +154,32 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     jobs = JobManager(backend, bus, settings.get, history, user_settings=lambda u: spaces.get(u).settings.get())
 
     def is_admin(user: str) -> bool:
-        return user == OWNER  # C3: the admin flag on the user's account
+        return users.is_admin(user) if users else user == OWNER
+
+    def require_admin(request: Request) -> str:
+        user = identify(request)
+        if not is_admin(user):
+            raise AdminOnly("Only an admin can do that.")
+        return user
+
+    def purge_removed() -> None:
+        """Delete what belongs to accounts that no longer exist (removed with the command line)."""
+        if not users:
+            return
+        known = {u["id"] for u in users.list()} | {OWNER}
+        if USERS_DIR.is_dir():
+            for d in USERS_DIR.iterdir():
+                if d.is_dir() and d.name not in known:
+                    shutil.rmtree(d, ignore_errors=True)
+        for gone in history.users() - known:
+            history.clear(gone)
+
+    def forget(user: str) -> None:
+        jobs.forget_user(user)
+        spaces.drop(user)
+        history.clear(user)
+        if user != OWNER:
+            shutil.rmtree(USERS_DIR / user, ignore_errors=True)
 
     def who(request: Request) -> Workspace:
         return spaces.get(identify(request))
@@ -173,6 +230,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
         bus.attach(asyncio.get_running_loop())
+        purge_removed()
         spaces.start()
         jobs.start()
         threading.Thread(target=auto_update, name="auto-update", daemon=True).start()
@@ -186,10 +244,12 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             jobs.stop()
             spaces.stop()
             history.close()
+            if users:
+                users.close()
 
     app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.bus, app.state.settings, app.state.spaces, app.state.demo = bus, settings, spaces, demo
-    app.state.jobs, app.state.history, app.state.deploy = jobs, history, deploy
+    app.state.jobs, app.state.history, app.state.deploy, app.state.users = jobs, history, deploy, users
     hosts = deploy.allowed_hosts(port)
     origins = deploy.allowed_origins(port)
     launch_codes: dict[str, float] = {}
@@ -197,21 +257,43 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     def has_key(request: Request) -> bool:
         return hmac.compare_digest(request.cookies.get(COOKIE_NAME, ""), secret)
 
+    def who_is_it(request: Request) -> str | None:
+        """The user this request belongs to, or None if nobody is logged in."""
+        if deploy.auth == "local":
+            return OWNER if has_key(request) else None
+        if deploy.auth == "accounts":
+            return users.session_user(request.cookies.get(auth.SESSION_COOKIE))
+        login = auth.header_login(request, deploy)
+        account = users.by_name(login) if login else None
+        return account["id"] if account and not account["disabled"] else None
+
+    LOCKED = {"local": "locked", "accounts": "login", "header": "not_allowed"}[deploy.auth]
+
     @app.middleware("http")
     async def guard(request: Request, call_next):
         if request.headers.get("host", "").lower() not in hosts:
             return PlainTextResponse("Forbidden", status_code=403)
         if request.method not in ("GET", "HEAD", "OPTIONS"):
             origin = request.headers.get("origin")
-            if origin is not None and origin not in origins:
+            if origin is not None and origin.lower() not in origins:
                 return PlainTextResponse("Forbidden", status_code=403)
-        if request.url.path.startswith("/api/") and not has_key(request):
-            return JSONResponse({"error": "locked"}, status_code=401)
-        return await call_next(request)
+        request.state.user = await asyncio.to_thread(who_is_it, request) if users else who_is_it(request)
+        path = request.url.path
+        if path.startswith("/api/") and path not in OPEN_PATHS and request.state.user is None:
+            response = JSONResponse({"error": LOCKED}, status_code=401)
+        else:
+            response = await call_next(request)
+        for k, v in SECURITY_HEADERS.items():
+            response.headers.setdefault(k, v)
+        return response
 
     @app.exception_handler(PatchError)
     async def patch_error(_request: Request, exc: PatchError):
         return JSONResponse({"error": str(exc)}, status_code=400)
+
+    @app.exception_handler(NotOnServer)
+    async def not_on_server(_request: Request, exc: NotOnServer):
+        return JSONResponse({"error": str(exc) or "That isn't available here."}, status_code=404)
 
     @app.exception_handler(AdminOnly)
     async def admin_only(_request: Request, exc: AdminOnly):
@@ -224,6 +306,12 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     # ---- page and unlock
     @app.get("/", include_in_schema=False)
     async def index(request: Request, code: str | None = None):
+        if deploy.auth == "accounts" and request.state.user is None:
+            return RedirectResponse("/login", status_code=303)
+        if deploy.auth == "header" and request.state.user is None:
+            return HTMLResponse(auth.not_on_list_page(auth.header_login(request, deploy)), status_code=403)
+        if deploy.auth != "local":
+            return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-store"})
         if code:
             expires = launch_codes.pop(code, 0)
             resp = RedirectResponse("/", status_code=303)
@@ -235,9 +323,135 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             return HTMLResponse(LOCKED_PAGE.format(name=APP_NAME), status_code=401)
         return FileResponse(WEB_DIR / "index.html", headers={"Cache-Control": "no-store"})
 
+    # ---- log-in (MZV_AUTH=accounts)
+    def set_session(response, user_id: str) -> None:
+        response.set_cookie(auth.SESSION_COOKIE, users.new_session(user_id), httponly=True, secure=deploy.secure_cookies,
+                            samesite="lax", path="/", max_age=auth.SESSION_MAX_AGE)
+
+    def accounts_only() -> None:
+        if deploy.auth != "accounts":
+            raise NotOnServer()
+
+    @app.get("/login", include_in_schema=False)
+    async def login_page(request: Request):
+        accounts_only()
+        if request.state.user:
+            return RedirectResponse("/", status_code=303)
+        return HTMLResponse(auth.login_page(), headers={"Cache-Control": "no-store"})
+
+    @app.post("/api/login")
+    async def login(body: LoginBody, request: Request):
+        accounts_only()
+        keys = ("ip:" + auth.client_ip(request, deploy), "name:" + body.name.strip().lower())
+        wait = limiter.wait_seconds(*keys)
+        if wait:
+            minutes = max(1, round(wait / 60))
+            return JSONResponse({"error": f"Too many tries. Try again in {minutes} minute{'s' if minutes != 1 else ''}."},
+                                status_code=429)
+        account = await asyncio.to_thread(users.verify, body.name, body.password)
+        if not account:
+            limiter.failed(*keys)
+            log.info("Failed log-in for %r from %s", body.name[:40], keys[0][3:])
+            return JSONResponse({"error": "Wrong username or password."}, status_code=401)
+        limiter.succeeded(*keys)
+        response = JSONResponse({"ok": True})
+        set_session(response, account["id"])
+        return response
+
+    def end_session(request: Request, response):
+        if users:
+            users.end_session(request.cookies.get(auth.SESSION_COOKIE))
+        response.delete_cookie(auth.SESSION_COOKIE, path="/", secure=deploy.secure_cookies, httponly=True, samesite="lax")
+        return response
+
+    @app.post("/api/logout")
+    async def logout(request: Request):
+        accounts_only()
+        return end_session(request, JSONResponse({"ok": True}))
+
+    @app.get("/logout", include_in_schema=False)
+    async def logout_link(request: Request):
+        accounts_only()
+        return end_session(request, RedirectResponse("/login", status_code=303))
+
+    @app.get("/api/me")
+    async def me(request: Request):
+        user = identify(request)
+        account = users.get(user) if users else None
+        return {"id": user, "name": account["name"] if account else user, "admin": is_admin(user), "auth": deploy.auth}
+
+    @app.post("/api/me/password")
+    async def change_my_password(body: PasswordBody, request: Request):
+        accounts_only()
+        user = identify(request)
+        account = users.get(user)
+        keys = ("ip:" + auth.client_ip(request, deploy), "name:" + account["name"])
+        if limiter.wait_seconds(*keys):
+            return JSONResponse({"error": "Too many tries. Try again later."}, status_code=429)
+        if not await asyncio.to_thread(users.verify, account["name"], body.old):
+            limiter.failed(*keys)
+            raise PatchError("Your current password isn't right.")
+        try:
+            await asyncio.to_thread(users.update, user, password=body.new)  # logs out every other device too
+        except UserError as exc:
+            raise PatchError(str(exc)) from None
+        response = JSONResponse({"ok": True, "message": "Password changed. Other devices are logged out."})
+        set_session(response, user)
+        return response
+
+    # ---- users (admin)
+    def users_only() -> None:
+        if not users:
+            raise NotOnServer()
+
+    @app.get("/api/users")
+    async def list_users(request: Request):
+        users_only()
+        require_admin(request)
+        return {"users": users.list()}
+
+    @app.post("/api/users")
+    async def add_user(body: NewUserBody, request: Request):
+        users_only()
+        require_admin(request)
+        password = body.password
+        if deploy.auth == "header" and not password:
+            password = secrets.token_urlsafe(24)  # they log in through the proxy, never with this
+        try:
+            account = await asyncio.to_thread(users.add, body.name, password or "", body.admin)
+        except UserError as exc:
+            raise PatchError(str(exc)) from None
+        return {"user": account}
+
+    @app.patch("/api/users/{user_id}")
+    async def change_user(user_id: str, body: UserPatchBody, request: Request):
+        users_only()
+        require_admin(request)
+        try:
+            account = await asyncio.to_thread(users.update, user_id, password=body.password, admin=body.admin,
+                                              disabled=body.disabled)
+        except UserError as exc:
+            raise PatchError(str(exc)) from None
+        return {"user": account}
+
+    @app.delete("/api/users/{user_id}")
+    async def remove_user(user_id: str, request: Request):
+        users_only()
+        require_admin(request)
+        if not users.get(user_id):
+            raise PatchError("That user doesn't exist.")
+        try:
+            users.remove(user_id)
+        except UserError as exc:
+            raise PatchError(str(exc)) from None
+        await asyncio.to_thread(forget, user_id)
+        return {"ok": True}
+
     @app.post("/api/launch-code")
     async def launch_code():
         """Called by the launcher (which knows the key) to open a tab without putting the key in the URL."""
+        if deploy.auth != "local":
+            raise NotOnServer()
         now = time.monotonic()
         for c in [c for c, exp in launch_codes.items() if exp < now]:
             launch_codes.pop(c, None)
@@ -251,7 +465,9 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         return {"app": APP_NAME, "pid": os.getpid()}
 
     @app.get("/api/engine")
-    async def engine_info():
+    async def engine_info(request: Request):
+        admin = is_admin(identify(request))
+
         def gather() -> dict:
             ff = tools.find_ffmpeg_dir(settings.get().ffmpeg_dir)
             node = tools.find_node()
@@ -259,10 +475,15 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
                     "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node), "data_dir": str(DATA_DIR),
                     "deploy": deploy.public()}
 
-        return await asyncio.to_thread(gather)
+        info = await asyncio.to_thread(gather)
+        if not admin:  # folders on the server are the admin's business
+            info.pop("ffmpeg_dir", None)
+            info.pop("data_dir", None)
+        return info
 
     @app.post("/api/engine/restart")
-    async def restart_engine():
+    async def restart_engine(request: Request):
+        require_admin(request)
         if not getattr(app.state, "restart", None):
             raise PatchError("Restarting only works when the app was started from its shortcut.")
         if jobs.busy():
@@ -271,7 +492,8 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         return {"message": "Restarting the engine…"}
 
     @app.post("/api/engine/update")
-    async def update_now(body: UpdateBody):
+    async def update_now(body: UpdateBody, request: Request):
+        require_admin(request)
         if demo:
             return {"message": "Demo mode: updates are skipped.", "updated": False}
         result = await asyncio.to_thread(updater.check_and_update, body.pre, True)
@@ -285,11 +507,8 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     # ---- Windows helpers for Settings (desktop only: on a server they would act on the server, not the user's PC)
     def desktop_only() -> None:
         if not deploy.desktop:
-            raise NotOnServer()
+            raise NotOnServer("That only works in the desktop app.")
 
-    @app.exception_handler(NotOnServer)
-    async def not_on_server(_request: Request, _exc: NotOnServer):
-        return JSONResponse({"error": "That only works in the desktop app."}, status_code=404)
 
     @app.get("/api/fonts")
     async def fonts():

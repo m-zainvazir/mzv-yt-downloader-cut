@@ -10,6 +10,12 @@ server…) is read here from MZV_* environment variables, so switching options i
     MZV_PORT         port                             desktop 47815, server 8080
     MZV_PUBLIC_URL   e.g. https://mzv-yt.duckdns.org  server: required (Host/Origin checks)
     MZV_ALLOWED_HOSTS  extra Host values, comma-separated
+    MZV_AUTH_HEADER  header=: the header holding the user's login, e.g. Tailscale-User-Login
+                     or Cf-Access-Authenticated-User-Email
+    MZV_TRUSTED_PROXIES  addresses (IPs or CIDR ranges, comma-separated) of the proxy in front
+                     (Caddy, cloudflared, tailscale serve), whose X-Forwarded-For / identity header
+                     is believed. Server default: loopback and private ranges, because in Docker only
+                     the proxy can reach the app.
     MZV_YT_PROXY     proxy URL for YouTube traffic    empty = direct
     MZV_KEEP_HOURS   hours finished files stay on the server for the browser to fetch (24)
     MZV_DISK_LIMIT_GB  most space finished files may take on the server (20)
@@ -19,6 +25,7 @@ The desktop profile is exactly the app as it was before (PLAN §1–§17).
 """
 from __future__ import annotations
 
+import ipaddress
 import os
 from dataclasses import dataclass, field
 from typing import Literal, Mapping
@@ -34,6 +41,8 @@ DELIVERIES = ("folder", "browser")
 
 DESKTOP_PORT = 47815
 SERVER_PORT = 8080
+LOOPBACK = ("127.0.0.1/32", "::1/128")
+PRIVATE = LOOPBACK + ("10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "fc00::/7")
 
 
 class DeployError(ValueError):
@@ -52,6 +61,20 @@ class Deploy:
     yt_proxy: str | None = None
     keep_hours: float = 24.0
     disk_limit_gb: float = 20.0
+    auth_header: str | None = None
+    trusted_proxies: tuple[str, ...] = LOOPBACK
+
+    @property
+    def secure_cookies(self) -> bool:
+        """Cookies only travel over HTTPS when the public address is HTTPS."""
+        return bool(self.public_url and self.public_url.lower().startswith("https://"))
+
+    def is_trusted_proxy(self, address: str | None) -> bool:
+        try:
+            ip = ipaddress.ip_address((address or "").split("%")[0])
+        except ValueError:
+            return False
+        return any(ip in ipaddress.ip_network(net, strict=False) for net in self.trusted_proxies)
 
     @property
     def desktop(self) -> bool:
@@ -146,12 +169,20 @@ def load(env: Mapping[str, str] | None = None) -> Deploy:
     if not server and host not in ("127.0.0.1", "localhost"):
         raise DeployError("The desktop profile only listens on this PC (127.0.0.1). "
                           "To let other devices in, use MZV_PROFILE=server.")
-    if auth in ("accounts", "header"):
-        # Built in milestone C3 (PLAN §18). Refuse rather than run a server nobody can log in to.
-        raise DeployError(f"MZV_AUTH={auth} isn't built yet (milestone C3).")
+    auth_header = (env.get("MZV_AUTH_HEADER") or "").strip() or None
+    if auth == "header" and not auth_header:
+        raise DeployError("MZV_AUTH=header needs MZV_AUTH_HEADER, e.g. Tailscale-User-Login "
+                          "or Cf-Access-Authenticated-User-Email.")
+    raw_proxies = (env.get("MZV_TRUSTED_PROXIES") or "").strip()
+    proxies = tuple(x.strip() for x in raw_proxies.split(",") if x.strip()) or (PRIVATE if server else LOOPBACK)
+    for net in proxies:
+        try:
+            ipaddress.ip_network(net, strict=False)
+        except ValueError:
+            raise DeployError(f"MZV_TRUSTED_PROXIES: {net!r} isn't an IP address or range.") from None
 
     return Deploy(profile=profile, auth=auth, delivery=delivery, host=host, port=port, public_url=public_url,
-                  extra_hosts=extra, yt_proxy=proxy,
+                  extra_hosts=extra, yt_proxy=proxy, auth_header=auth_header, trusted_proxies=proxies,
                   keep_hours=_number(env, "MZV_KEEP_HOURS", 24.0),
                   disk_limit_gb=_number(env, "MZV_DISK_LIMIT_GB", 20.0))
 
