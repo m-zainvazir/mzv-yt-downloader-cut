@@ -19,7 +19,7 @@ import shutil
 import threading
 import time
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, Callable, Literal
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTextResponse, RedirectResponse, StreamingResponse
@@ -33,7 +33,8 @@ from .events import EventBus
 from .history import History
 from .jobs import OUTBOX, JobManager
 from .listing import DETAIL_SPACING, DETAIL_WORKERS, ListManager, PatchError
-from .settings import SettingsStore
+from .settings import AdminOnly, SERVER_FIELDS, SettingsStore
+from .workspaces import OWNER, Workspace, Workspaces
 
 LAUNCH_CODE_TTL = 60  # seconds a one-time launch code stays valid
 IDLE_EXIT = 120       # seconds with no tab and nothing running before the engine exits
@@ -98,18 +99,33 @@ def make_backend(demo: bool, settings: SettingsStore):
 
 
 def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int = DETAIL_WORKERS,
-               spacing: float | None = None, deploy: Deploy | None = None) -> FastAPI:
+               spacing: float | None = None, deploy: Deploy | None = None,
+               identify: Callable[[Request], str] | None = None) -> FastAPI:
+    """identify(request) -> user id: who is asking. Until log-in exists (C3) everyone is the owner."""
     if demo is None:
         demo = os.environ.get("MZV_DEMO") == "1"
     deploy = deploy or deployment.get()
+    identify = identify or (lambda _request: OWNER)
     bus = EventBus()
-    settings = SettingsStore()
+    settings = SettingsStore()  # server-wide settings, and the owner's personal ones (PLAN §18, C2)
     tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
-    lists = ListManager(make_backend(demo, settings), bus, settings.get, workers=workers,
-                        spacing=(0.0 if demo else DETAIL_SPACING) if spacing is None else spacing)
-    lists._demo_thumbs = demo
+    backend = make_backend(demo, settings)
+    detail_spacing = (0.0 if demo else DETAIL_SPACING) if spacing is None else spacing
+
+    def make_lists(_user: str, user_settings: Callable[[], Any], channel: Any, path: Path) -> ListManager:
+        lm = ListManager(backend, channel, user_settings, workers=workers, spacing=detail_spacing, path=path)
+        lm._demo_thumbs = demo
+        return lm
+
+    spaces = Workspaces(bus, settings, make_lists)
     history = History()
-    jobs = JobManager(lists._backend, bus, settings.get, history)
+    jobs = JobManager(backend, bus, settings.get, history, user_settings=lambda u: spaces.get(u).settings.get())
+
+    def is_admin(user: str) -> bool:
+        return user == OWNER  # C3: the admin flag on the user's account
+
+    def who(request: Request) -> Workspace:
+        return spaces.get(identify(request))
 
     def restart_when_idle() -> None:
         """After a yt-dlp update: restart now if nothing is downloading, else after the batch."""
@@ -123,10 +139,11 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         threading.Timer(1.0, restart).start()
 
     def on_batch_done(summary: dict) -> None:
+        user = summary["user"]
         text = notify.batch_text(summary["count"], summary["failed"])
-        if settings.get().notify and deploy.desktop:
+        if spaces.get(user).settings.get().notify and deploy.desktop:
             notify.show(text)
-        bus.publish("batch_done", {"count": summary["count"], "failed": summary["failed"], "text": text})
+        bus.publish("batch_done", {"count": summary["count"], "failed": summary["failed"], "text": text}, user=user)
         if getattr(app.state, "pending_restart", False):
             app.state.pending_restart = False
             restart_when_idle()
@@ -145,7 +162,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         last_busy = time.monotonic()
         while True:
             await asyncio.sleep(10)
-            if bus.listeners or jobs.busy() or lists.meta()["resolving"]:
+            if bus.listeners or jobs.busy() or spaces.resolving():
                 last_busy = time.monotonic()
                 continue
             if time.monotonic() - last_busy >= IDLE_EXIT:
@@ -156,7 +173,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     @contextlib.asynccontextmanager
     async def lifespan(_app: FastAPI):
         bus.attach(asyncio.get_running_loop())
-        lists.start()
+        spaces.start()
         jobs.start()
         threading.Thread(target=auto_update, name="auto-update", daemon=True).start()
         # Desktop only: a server keeps running with no tab open.
@@ -167,11 +184,11 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             if watcher:
                 watcher.cancel()
             jobs.stop()
-            lists.stop()
+            spaces.stop()
             history.close()
 
     app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
-    app.state.bus, app.state.settings, app.state.lists, app.state.demo = bus, settings, lists, demo
+    app.state.bus, app.state.settings, app.state.spaces, app.state.demo = bus, settings, spaces, demo
     app.state.jobs, app.state.history, app.state.deploy = jobs, history, deploy
     hosts = deploy.allowed_hosts(port)
     origins = deploy.allowed_origins(port)
@@ -195,6 +212,10 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     @app.exception_handler(PatchError)
     async def patch_error(_request: Request, exc: PatchError):
         return JSONResponse({"error": str(exc)}, status_code=400)
+
+    @app.exception_handler(AdminOnly)
+    async def admin_only(_request: Request, exc: AdminOnly):
+        return JSONResponse({"error": str(exc)}, status_code=403)
 
     @app.exception_handler(ValidationError)
     async def validation_error(_request: Request, exc: ValidationError):
@@ -302,130 +323,135 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     # ---- live updates
     @app.get("/api/events")
     async def events(request: Request):
-        def first():
-            return [("hello", {"list": lists.snapshot(), "settings": settings.get().model_dump(), "demo": demo,
-                               "jobs": jobs.list_public(), "history": history.list(),
-                               "deliveries": jobs.pending_deliveries()})]
+        w = who(request)
 
-        return StreamingResponse(bus.stream(first, request.is_disconnected), media_type="text/event-stream",
+        def first():
+            return [("hello", {"list": w.lists.snapshot(), "settings": w.settings.get().model_dump(), "demo": demo,
+                               "jobs": jobs.list_public(w.user), "history": history.list(w.user),
+                               "deliveries": jobs.pending_deliveries(w.user)})]
+
+        return StreamingResponse(bus.stream(first, request.is_disconnected, user=w.user), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
 
     # ---- list
     @app.get("/api/list")
-    async def get_list():
-        return lists.snapshot()
+    async def get_list(request: Request):
+        return who(request).lists.snapshot()
 
     @app.post("/api/resolve")
-    async def resolve(body: ResolveBody):
-        return lists.resolve(body.text, body.mix, body.tabs)
+    async def resolve(body: ResolveBody, request: Request):
+        return who(request).lists.resolve(body.text, body.mix, body.tabs)
 
     @app.post("/api/list/more")
-    async def load_more(body: MoreBody):
-        return lists.load_more(body.sid)
+    async def load_more(body: MoreBody, request: Request):
+        return who(request).lists.load_more(body.sid)
 
     @app.post("/api/list/clear")
-    async def clear_list():
-        return lists.clear()
+    async def clear_list(request: Request):
+        return who(request).lists.clear()
 
     @app.post("/api/list/own-folder")
-    async def own_folder(body: OwnFolderBody):
-        return lists.set_own_folder(body.on)
+    async def own_folder(body: OwnFolderBody, request: Request):
+        return who(request).lists.set_own_folder(body.on)
 
     @app.patch("/api/items")
-    async def patch_items(body: PatchBody):
-        return {"items": lists.patch(body.changes)}
+    async def patch_items(body: PatchBody, request: Request):
+        return {"items": who(request).lists.patch(body.changes)}
 
     @app.get("/api/items/{video_id}/storyboard")
-    async def storyboard(video_id: str):
+    async def storyboard(video_id: str, request: Request):
+        lists = who(request).lists
         board = lists.storyboard(video_id)
         if board is None and not demo:
-            backend = lists._backend()
             try:
-                board = await asyncio.to_thread(backend.storyboard, video_id)
+                board = await asyncio.to_thread(backend().storyboard, video_id)
             except Exception:  # preview frames are a nice-to-have; the editor works without them
                 board = None
             lists.remember_storyboard(video_id, board)
         return {"storyboard": board}
 
     @app.post("/api/items/{video_id}/recheck")
-    async def recheck(video_id: str):
-        lists.recheck(video_id)
+    async def recheck(video_id: str, request: Request):
+        who(request).lists.recheck(video_id)
         return {"ok": True}
 
     # ---- downloads
-    def to_browser() -> bool:
-        return deploy.delivery == "browser" or settings.get().save == "chrome"
+    def to_browser(w: Workspace) -> bool:
+        return deploy.delivery == "browser" or w.settings.get().save == "chrome"
 
-    async def destination(title: str) -> Path | None:
-        s = settings.get()
-        if to_browser():
+    async def destination(w: Workspace, title: str) -> Path | None:
+        s = w.settings.get()
+        if to_browser(w):
             return OUTBOX
         if s.save == "ask":
             chosen = await asyncio.to_thread(dialogs.ask_path, "folder", title, s.folder)
             return Path(chosen) if chosen else None
         return Path(s.folder)
 
-    def where_text(dest: Path, n: int, own: bool) -> str:
+    def where_text(w: Workspace, dest: Path, own: bool) -> str:
         if deploy.delivery == "browser":
             return "Each file comes to this browser as it finishes. Keep this tab open."
-        if to_browser():
+        if to_browser(w):
             return "Each file goes to Chrome as it finishes. Keep this tab open."
         return f"Saving to {dest}" + (", each playlist or channel in its own folder." if own else ".")
 
-    async def queue(items: list[dict], kind: str, own_folder: bool) -> dict:
-        dest = await destination("Where should these downloads go?")
+    async def queue(w: Workspace, items: list[dict], kind: str, own_folder: bool) -> dict:
+        dest = await destination(w, "Where should these downloads go?")
         if dest is None:
             return {"jobs": [], "message": "Cancelled: no folder was chosen."}
-        created = jobs.add(items, kind=kind, dest_dir=dest, own_folder=own_folder, via_browser=to_browser())
+        created = jobs.add(items, kind=kind, dest_dir=dest, own_folder=own_folder, via_browser=to_browser(w),
+                           user=w.user)
         n = len(created)
         lead = ("Added to downloads. " if n == 1 else f"{n} videos added to downloads. ") if kind == "media" else \
             ("Saving subtitle files. " if n > 1 else "Saving the subtitle file. ")
-        return {"jobs": [jobs.public(j) for j in created], "message": lead + where_text(dest, n, own_folder)}
+        return {"jobs": [jobs.public(j) for j in created], "message": lead + where_text(w, dest, own_folder)}
 
     @app.get("/api/jobs")
-    async def list_jobs():
-        return {"jobs": jobs.list_public()}
+    async def list_jobs(request: Request):
+        return {"jobs": jobs.list_public(who(request).user)}
 
     @app.post("/api/jobs")
-    async def add_jobs(body: JobsBody):
-        items = [it for it in (lists.item(i) for i in body.ids) if it and it["status"] != "unavailable"]
+    async def add_jobs(body: JobsBody, request: Request):
+        w = who(request)
+        items = [it for it in (w.lists.item(i) for i in body.ids) if it and it["status"] != "unavailable"]
         if not items:
             raise PatchError("Nothing to download.")
-        return await queue(items, "media", lists.meta()["own_folder"])
+        return await queue(w, items, "media", w.lists.meta()["own_folder"])
 
     @app.post("/api/jobs/subtitles")
-    async def add_subtitle_jobs(body: JobsBody):
-        items = [it for it in (lists.item(i) for i in body.ids) if it and it["status"] != "unavailable"]
+    async def add_subtitle_jobs(body: JobsBody, request: Request):
+        w = who(request)
+        items = [it for it in (w.lists.item(i) for i in body.ids) if it and it["status"] != "unavailable"]
         items = [it for it in items if it.get("tracks") and it["choice"]["subs"]["langs"]]
         if not items:
             raise PatchError("Tick at least one subtitle language first.")
-        return await queue(items, "subtitles", lists.meta()["own_folder"])
+        return await queue(w, items, "subtitles", w.lists.meta()["own_folder"])
 
     @app.post("/api/jobs/{job_id}/retry")
-    async def retry_job(job_id: str):
-        if not jobs.retry(job_id):
+    async def retry_job(job_id: str, request: Request):
+        if not jobs.retry(job_id, who(request).user):
             raise PatchError("Only a failed download can be tried again.")
         return {"ok": True}
 
     @app.post("/api/jobs/{job_id}/cancel")
-    async def cancel_job(job_id: str):
-        return {"ok": jobs.cancel(job_id)}
+    async def cancel_job(job_id: str, request: Request):
+        return {"ok": jobs.cancel(job_id, who(request).user)}
 
     @app.delete("/api/jobs/{job_id}")
-    async def dismiss_job(job_id: str):
-        jobs.dismiss(job_id)
+    async def dismiss_job(job_id: str, request: Request):
+        jobs.dismiss(job_id, who(request).user)
         return {"ok": True}
 
     @app.post("/api/deliveries/{job_id}/claim")
-    async def claim(job_id: str):
-        files = jobs.claim_delivery(job_id)
+    async def claim(job_id: str, request: Request):
+        files = jobs.claim_delivery(job_id, who(request).user)
         if files is None:
             return JSONResponse({"error": "Already handed to Chrome."}, status_code=409)
         return {"files": files}
 
     @app.get("/api/files/{job_id}/{index}")
-    async def deliver_file(job_id: str, index: int):
-        path = jobs.delivery_file(job_id, index)
+    async def deliver_file(job_id: str, index: int, request: Request):
+        path = jobs.delivery_file(job_id, index, who(request).user)
         if not path or not path.is_file():
             return JSONResponse({"error": "That file is no longer available."}, status_code=404)
         return FileResponse(path, filename=path.name, content_disposition_type="attachment")
@@ -441,35 +467,41 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     # ---- history
     @app.get("/api/history")
-    async def get_history():
-        return {"items": history.list()}
+    async def get_history(request: Request):
+        return {"items": history.list(who(request).user)}
 
     @app.delete("/api/history")
-    async def clear_history():
-        history.clear()
-        bus.publish("history", {"items": []})
+    async def clear_history(request: Request):
+        w = who(request)
+        history.clear(w.user)
+        w.channel.publish("history", {"items": []})
         return {"ok": True}
 
     @app.delete("/api/history/{rec_id}")
-    async def remove_history(rec_id: str):
-        history.remove(rec_id)
-        bus.publish("history", {"items": history.list()})
+    async def remove_history(rec_id: str, request: Request):
+        w = who(request)
+        history.remove(rec_id, w.user)
+        w.channel.publish("history", {"items": history.list(w.user)})
         return {"ok": True}
 
     @app.post("/api/history/{rec_id}/again")
-    async def again(rec_id: str):
-        snap = history.snapshot(rec_id)
+    async def again(rec_id: str, request: Request):
+        w = who(request)
+        snap = history.snapshot(rec_id, w.user)
         if not snap:
             raise PatchError("That download isn’t in the history any more.")
-        return await queue([snap], "media", False)
+        return await queue(w, [snap], "media", False)
 
     # ---- settings
     @app.get("/api/settings")
-    async def get_settings():
-        return settings.get().model_dump()
+    async def get_settings(request: Request):
+        return who(request).settings.get().model_dump()
 
     @app.put("/api/settings")
-    async def put_settings(patch: dict[str, Any]):
+    async def put_settings(patch: dict[str, Any], request: Request):
+        w = who(request)
+        if set(patch) & SERVER_FIELDS and not is_admin(w.user):
+            raise AdminOnly("Only an admin can change " + ", ".join(sorted(set(patch) & SERVER_FIELDS)) + ".")
         if patch.get("cookies_file"):
             # yt-dlp writes cookies back to the file it's given, so work on a copy in data/.
             src = Path(str(patch["cookies_file"]))
@@ -480,12 +512,16 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
                 shutil.copyfile(src, dst)
             patch = {**patch, "cookies_file": str(dst)}
         try:
-            value = settings.update(patch)
+            value = w.settings.update(patch, admin=is_admin(w.user))
         except ValueError as exc:  # includes pydantic's ValidationError
             msg = exc.errors()[0].get("msg") if isinstance(exc, ValidationError) else str(exc)
             return JSONResponse({"error": msg}, status_code=400)
+        if set(patch) & SERVER_FIELDS:  # everyone's view changed
+            for other in spaces.all():
+                if other is not w:
+                    other.channel.publish("settings", other.settings.get().model_dump())
         data = value.model_dump()
-        bus.publish("settings", data)
+        w.channel.publish("settings", data)
         return data
 
     if Path(WEB_DIR).is_dir():

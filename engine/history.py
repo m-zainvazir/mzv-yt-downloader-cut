@@ -1,4 +1,8 @@
-"""Download history (PLAN §1: kept until you clear it), stored in data/history.db (SQLite)."""
+"""Download history (PLAN §1: kept until you clear it), stored in data/history.db (SQLite).
+
+Each row belongs to a user (PLAN §18, C2). Rows from before users existed belong to the owner ("me"),
+the desktop app's only user. Every read and change is limited to one user's rows.
+"""
 from __future__ import annotations
 
 import json
@@ -11,6 +15,7 @@ from pathlib import Path
 from .config import DATA_DIR
 
 HISTORY_FILE = DATA_DIR / "history.db"
+OWNER = "me"  # same as workspaces.OWNER (kept here so history has no import cycle)
 
 
 def when_text(ts: float, now: float | None = None) -> str:
@@ -35,15 +40,20 @@ class History:
                 id TEXT PRIMARY KEY, video_id TEXT, title TEXT, channel TEXT, kind TEXT, descr TEXT,
                 path TEXT, files TEXT, thumbnail TEXT, finished REAL, snapshot TEXT)""")
             self._db.execute("CREATE INDEX IF NOT EXISTS by_video ON downloads(video_id)")
+            columns = {r[1] for r in self._db.execute("PRAGMA table_info(downloads)")}
+            if "user" not in columns:  # history from before users existed is the owner's
+                self._db.execute(f"ALTER TABLE downloads ADD COLUMN user TEXT NOT NULL DEFAULT '{OWNER}'")
+            self._db.execute("CREATE INDEX IF NOT EXISTS by_user ON downloads(user, finished)")
             self._db.commit()
 
-    def add(self, rec: dict) -> None:
+    def add(self, rec: dict, user: str = OWNER) -> None:
         with self._lock:
             self._db.execute(
-                "INSERT OR REPLACE INTO downloads VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+                "INSERT OR REPLACE INTO downloads (id, video_id, title, channel, kind, descr, path, files, thumbnail,"
+                " finished, snapshot, user) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (rec["id"], rec["video_id"], rec["title"], rec.get("channel", ""), rec["kind"], rec["desc"],
                  rec["path"], json.dumps(rec.get("files", [])), rec.get("thumbnail", ""), rec["finished"],
-                 json.dumps(rec.get("snapshot") or {})))
+                 json.dumps(rec.get("snapshot") or {}), user))
             self._db.commit()
 
     def _row(self, r: tuple) -> dict:
@@ -51,24 +61,27 @@ class History:
                 "path": r[6], "files": json.loads(r[7] or "[]"), "thumbnail": r[8], "finished": r[9],
                 "when": when_text(r[9])}
 
-    def list(self, limit: int = 2000) -> list[dict]:
+    _COLUMNS = "id, video_id, title, channel, kind, descr, path, files, thumbnail, finished"
+
+    def list(self, user: str = OWNER, limit: int = 2000) -> list[dict]:
         with self._lock:
-            rows = self._db.execute("SELECT * FROM downloads ORDER BY finished DESC LIMIT ?", (limit,)).fetchall()
+            rows = self._db.execute(f"SELECT {self._COLUMNS} FROM downloads WHERE user=? ORDER BY finished DESC LIMIT ?",
+                                    (user, limit)).fetchall()
         return [self._row(r) for r in rows]
 
-    def snapshot(self, rec_id: str) -> dict | None:
+    def snapshot(self, rec_id: str, user: str = OWNER) -> dict | None:
         with self._lock:
-            r = self._db.execute("SELECT snapshot FROM downloads WHERE id=?", (rec_id,)).fetchone()
+            r = self._db.execute("SELECT snapshot FROM downloads WHERE id=? AND user=?", (rec_id, user)).fetchone()
         return json.loads(r[0]) if r and r[0] else None
 
-    def remove(self, rec_id: str) -> None:
+    def remove(self, rec_id: str, user: str = OWNER) -> None:
         with self._lock:
-            self._db.execute("DELETE FROM downloads WHERE id=?", (rec_id,))
+            self._db.execute("DELETE FROM downloads WHERE id=? AND user=?", (rec_id, user))
             self._db.commit()
 
-    def clear(self) -> None:
+    def clear(self, user: str = OWNER) -> None:
         with self._lock:
-            self._db.execute("DELETE FROM downloads")
+            self._db.execute("DELETE FROM downloads WHERE user=?", (user,))
             self._db.commit()
 
     def close(self) -> None:

@@ -6,6 +6,8 @@
 - Save options: B "folder" (default), C "ask" (folder chosen when you click), A "chrome" (files wait in
   data/outbox until an open tab hands them to Chrome).
 - Downloads keep going when the tab closes; the engine runs on its own.
+- One queue for everyone (PLAN §18, C2): "downloads at once" is server-wide, but every job belongs to
+  a user, who alone sees it, cancels it and receives its files. A "batch" is per user.
 """
 from __future__ import annotations
 
@@ -19,6 +21,7 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .config import DATA_DIR, TEMP_DIR
+from .history import OWNER
 from .media import Cancelled
 from .naming import sanitize
 from .pipeline import AlreadySaved, finish_media, finish_subtitles, needed_subs
@@ -65,10 +68,13 @@ def describe(item: dict, kind: str) -> str:
 
 
 class JobManager:
-    def __init__(self, backend: Callable[[], Any], bus: Any, settings: Callable[[], Any], history: Any):
+    def __init__(self, backend: Callable[[], Any], bus: Any, settings: Callable[[], Any], history: Any,
+                 user_settings: Callable[[str], Any] | None = None):
+        """settings: the server-wide view (downloads at once). user_settings(user): that person's view."""
         self._backend = backend
         self._bus = bus
         self._settings = settings
+        self._for = user_settings or (lambda _user: settings())
         self._history = history
         self._lock = threading.RLock()
         self._wake = threading.Condition(self._lock)
@@ -80,9 +86,8 @@ class JobManager:
         self._threads: list[threading.Thread] = []
         self._last_pub = 0.0
         self._pub_timer: threading.Timer | None = None
-        self._batch_size = 0
-        self._batch_failed = 0
-        self._batch_gen = 0  # bumps each time a batch finishes
+        self._batches: dict[str, dict] = {}  # user -> {"size", "failed", "gen" (bumps each time a batch finishes)}
+        self._users: set[str] = set()  # everyone who has had a job, so an emptied list still reaches them
         self.on_batch_done: Callable[[dict], None] | None = None
 
     # ---- lifecycle
@@ -119,17 +124,31 @@ class JobManager:
         return {k: job[k] for k in ("id", "item_id", "kind", "title", "thumbnail", "desc", "status", "stage", "progress",
                                     "speed", "eta", "error", "files", "dest_dir", "created", "finished")}
 
-    def list_public(self) -> list[dict]:
+    def list_public(self, user: str | None = None) -> list[dict]:
+        """user=None: everyone's jobs (engine-wide checks); otherwise only that person's."""
         with self._lock:
-            return [self.public(self._jobs[i]) for i in self._order]
+            return [self.public(self._jobs[i]) for i in self._order if user is None or self._jobs[i]["user"] == user]
 
     def busy(self) -> bool:
         with self._lock:
             return any(j["status"] in ("queued", "active") for j in self._jobs.values())
 
-    def pending_deliveries(self) -> list[dict]:
+    def pending_deliveries(self, user: str | None = None) -> list[dict]:
         with self._lock:
-            return [{"job_id": jid, "files": files} for jid, files in self._deliveries.items()]
+            return [{"job_id": jid, "files": files} for jid, files in self._deliveries.items()
+                    if user is None or self._owner(jid) == user]
+
+    def _owner(self, job_id: str) -> str | None:
+        job = self._jobs.get(job_id)
+        return job["user"] if job else None
+
+    def _mine(self, job_id: str, user: str | None) -> dict | None:
+        """The job, if it exists and (when user is given) belongs to that user."""
+        job = self._jobs.get(job_id)
+        return job if job and (user is None or job["user"] == user) else None
+
+    def _batch(self, user: str) -> dict:
+        return self._batches.setdefault(user, {"size": 0, "failed": 0, "gen": 0})
 
     # ---- publishing (throttled)
     def _publish(self, force: bool = False) -> None:
@@ -145,14 +164,19 @@ class JobManager:
                 self._pub_timer.cancel()
                 self._pub_timer = None
             self._last_pub = now
-            self._bus.publish("jobs", {"jobs": [self.public(self._jobs[i]) for i in self._order]})
+            per_user: dict[str, list[dict]] = {u: [] for u in self._users}
+            for i in self._order:
+                job = self._jobs[i]
+                per_user.setdefault(job["user"], []).append(self.public(job))
+        for user, jobs in per_user.items():
+            self._bus.publish("jobs", {"jobs": jobs}, user=user)
 
     # ---- adding
     def add(self, items: list[dict], *, kind: str = "media", dest_dir: Path, own_folder: bool = False,
-            via_browser: bool | None = None) -> list[dict]:
+            via_browser: bool | None = None, user: str = OWNER) -> list[dict]:
         """via_browser: hand finished files to the browser (Settings A, or MZV_DELIVERY=browser).
-        None = follow Settings → Where files go."""
-        settings = self._settings()
+        None = follow Settings → Where files go. user: whose jobs these are."""
+        settings = self._for(user)
         if via_browser is None:
             via_browser = settings.save == "chrome"
         created = []
@@ -167,7 +191,7 @@ class JobManager:
                 if via_browser:
                     folder = OUTBOX / job_id
                 job = {
-                    "id": job_id, "item_id": snap["id"], "kind": kind, "item": snap,
+                    "id": job_id, "user": user, "item_id": snap["id"], "kind": kind, "item": snap,
                     "title": snap.get("title") or snap["id"], "thumbnail": snap.get("thumbnail") or "",
                     "desc": describe(snap, kind), "status": "queued", "stage": "", "progress": 0.0, "speed": None,
                     "eta": None, "error": None, "files": [], "dest_dir": str(folder), "via_chrome": via_browser,
@@ -177,7 +201,8 @@ class JobManager:
                 self._order.insert(0, job_id)
                 self._cancel[job_id] = threading.Event()
                 created.append(job)
-            self._batch_size += len(created)
+            self._batch(user)["size"] += len(created)
+            self._users.add(user)
             self._prune()
             self._wake.notify_all()
         self._publish(True)
@@ -191,9 +216,9 @@ class JobManager:
             self._cancel.pop(jid, None)
 
     # ---- control
-    def cancel(self, job_id: str) -> bool:
+    def cancel(self, job_id: str, user: str | None = None) -> bool:
         with self._lock:
-            job = self._jobs.get(job_id)
+            job = self._mine(job_id, user)
             if not job or job["status"] not in ("queued", "active"):
                 return False
             self._cancel[job_id].set()
@@ -202,13 +227,13 @@ class JobManager:
                 self._order.remove(job_id)
                 self._jobs.pop(job_id)
         self._publish(True)
-        self._check_batch_done()
+        self._check_batch_done(job["user"])
         return True
 
-    def retry(self, job_id: str) -> bool:
+    def retry(self, job_id: str, user: str | None = None) -> bool:
         """Queue a failed job again, exactly as it was (same video snapshot, choices, kind and folder)."""
         with self._lock:
-            job = self._jobs.get(job_id)
+            job = self._mine(job_id, user)
             if not job or job["status"] != "failed":
                 return False
             job.update(status="queued", stage="", progress=0.0, speed=None, eta=None, error=None, files=[],
@@ -216,29 +241,32 @@ class JobManager:
             self._cancel[job_id] = threading.Event()
             self._order.remove(job_id)
             self._order.insert(0, job_id)
-            if self._batch_size and job.get("failed_gen") == self._batch_gen:
-                self._batch_failed -= 1  # its batch is still running: it's already counted there
+            batch = self._batch(job["user"])
+            if batch["size"] and job.get("failed_gen") == batch["gen"]:
+                batch["failed"] -= 1  # its batch is still running: it's already counted there
             else:
-                self._batch_size += 1
+                batch["size"] += 1
             self._wake.notify_all()
         self._publish(True)
         return True
 
-    def dismiss(self, job_id: str) -> None:
+    def dismiss(self, job_id: str, user: str | None = None) -> None:
         with self._lock:
-            job = self._jobs.get(job_id)
+            job = self._mine(job_id, user)
             if job and job["status"] not in ("queued", "active"):
                 self._order.remove(job_id)
                 self._jobs.pop(job_id)
         self._publish(True)
 
-    def claim_delivery(self, job_id: str) -> list[dict] | None:
+    def claim_delivery(self, job_id: str, user: str | None = None) -> list[dict] | None:
         with self._lock:
+            if user is not None and self._owner(job_id) != user:
+                return None
             return self._deliveries.pop(job_id, None)
 
-    def delivery_file(self, job_id: str, index: int) -> Path | None:
+    def delivery_file(self, job_id: str, index: int, user: str | None = None) -> Path | None:
         with self._lock:
-            job = self._jobs.get(job_id)
+            job = self._mine(job_id, user)
             if not job or not job.get("via_chrome") or index >= len(job["files"]):
                 return None
             return Path(job["files"][index])
@@ -268,11 +296,11 @@ class JobManager:
             with self._lock:
                 self._wake.notify_all()
             self._publish(True)
-            self._check_batch_done()
+            self._check_batch_done(job["user"])
 
     def _run(self, job: dict) -> None:
         cancel = self._cancel[job["id"]]
-        settings = self._settings()
+        settings = self._for(job["user"])
         tmp = TEMP_DIR / job["id"]
         tmp.mkdir(parents=True, exist_ok=True)
         job["tmp"] = str(tmp)
@@ -325,7 +353,7 @@ class JobManager:
                 job.update(status="done", stage="", progress=100.0, finished=time.time())
             self._record(job)
             if delivery:
-                self._bus.publish("deliver", {"job_id": job["id"], "files": delivery})
+                self._bus.publish("deliver", {"job_id": job["id"], "files": delivery}, user=job["user"])
         except AlreadySaved:
             job.update(status="skipped", stage="", error="Already saved (Settings: if a file exists, Skip).", finished=time.time())
         except Exception as exc:  # noqa: BLE001 — every failure becomes a readable message on the job
@@ -337,8 +365,9 @@ class JobManager:
             else:
                 log.exception("Job %s failed", job["id"])
                 with self._lock:
-                    self._batch_failed += 1
-                    job["failed_gen"] = self._batch_gen
+                    batch = self._batch(job["user"])
+                    batch["failed"] += 1
+                    job["failed_gen"] = batch["gen"]
                 from_ytdlp = type(exc).__module__.startswith("yt_dlp")
                 job.update(status="failed", stage="", error=friendly_error(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
                            finished=time.time())
@@ -355,20 +384,20 @@ class JobManager:
                 "id": job["id"], "video_id": job["item_id"], "title": job["title"], "channel": job["item"].get("channel", ""),
                 "kind": job["kind"], "desc": job["desc"], "path": files[0] if files else "", "files": files,
                 "thumbnail": job["thumbnail"], "finished": job["finished"], "snapshot": job["item"],
-            })
-            self._bus.publish("history", {"items": self._history.list()})
+            }, user=job["user"])
+            self._bus.publish("history", {"items": self._history.list(job["user"])}, user=job["user"])
         except Exception:
             log.exception("Couldn't save history")
 
-    def _check_batch_done(self) -> None:
+    def _check_batch_done(self, user: str) -> None:
         with self._lock:
-            if self._batch_size == 0 or any(j["status"] in ("queued", "active") for j in self._jobs.values()):
+            batch = self._batch(user)
+            if batch["size"] == 0 or any(j["status"] in ("queued", "active") and j["user"] == user
+                                         for j in self._jobs.values()):
                 return
-            size, self._batch_size = self._batch_size, 0
-            failed, self._batch_failed = self._batch_failed, 0
-            self._batch_gen += 1
-        summary = {"count": size, "failed": failed}
-        self._bus.publish("batch_done", summary)
+            size, failed = batch["size"], batch["failed"]
+            batch.update(size=0, failed=0, gen=batch["gen"] + 1)
+        summary = {"count": size, "failed": failed, "user": user}
         if self.on_batch_done:
             try:
                 self.on_batch_done(summary)

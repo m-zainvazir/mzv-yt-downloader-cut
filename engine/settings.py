@@ -1,6 +1,13 @@
 """Settings (PLAN §5, §10), stored in data/settings.json.
 
 A bad or missing value falls back to its default; the rest of the file still loads.
+
+With several users (PLAN §18, C2) the fields split in two:
+- SERVER_FIELDS are one value for the whole engine (downloads at once, updates, cookies, FFmpeg,
+  browser). They live in data/settings.json and only an admin changes them.
+- Every other field is personal (look, defaults for new videos, where files go, lyrics…). The owner
+  ("me") keeps them in data/settings.json as before; other users in data/users/<id>/settings.json.
+On the desktop there is only the owner, so everything stays in data/settings.json exactly as before.
 """
 from __future__ import annotations
 
@@ -50,6 +57,10 @@ class Settings(BaseModel):
         raise ValueError("Choose a browser's .exe file")
 
 
+SERVER_FIELDS = frozenset({"parallel", "auto_update", "cookies_file", "ffmpeg_dir", "browser"})
+PERSONAL_FIELDS = frozenset(Settings.model_fields) - SERVER_FIELDS
+
+
 def _clean(raw: dict[str, Any]) -> Settings:
     good: dict[str, Any] = {}
     for name in Settings.model_fields:
@@ -94,3 +105,46 @@ class SettingsStore:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(self._value.model_dump_json(indent=2), encoding="utf-8")
         os.replace(tmp, self.path)
+
+
+class AdminOnly(PermissionError):
+    """A non-admin tried to change a server-wide setting."""
+
+
+class UserSettings:
+    """One person's view of Settings: their personal fields over the server-wide ones.
+
+    own=None means this is the owner, whose personal fields live in the base file itself.
+    """
+
+    def __init__(self, base: SettingsStore, own: SettingsStore | None = None):
+        self.base, self.own = base, own
+
+    def get(self) -> Settings:
+        if self.own is None:
+            return self.base.get()
+        mine = self.own.get()
+        return self.base.get().model_copy(update={k: getattr(mine, k) for k in PERSONAL_FIELDS})
+
+    def update(self, patch: dict[str, Any], *, admin: bool) -> Settings:
+        """Apply a partial update. Server-wide fields need admin=True (raises AdminOnly otherwise).
+
+        Everything is checked before anything is saved, so a bad value changes nothing.
+        """
+        unknown = set(patch) - set(Settings.model_fields)
+        if unknown:
+            raise ValueError(f"Unknown settings: {', '.join(sorted(unknown))}")
+        server = {k: v for k, v in patch.items() if k in SERVER_FIELDS}
+        personal = {k: v for k, v in patch.items() if k not in SERVER_FIELDS}
+        if server and not admin:
+            raise AdminOnly("Only an admin can change " + ", ".join(sorted(server)) + ".")
+        Settings(**{**self.get().model_dump(), **patch})  # validate the whole change first
+        if self.own is None:
+            if patch:
+                self.base.update(patch)
+        else:
+            if server:
+                self.base.update(server)
+            if personal:
+                self.own.update(personal)
+        return self.get()
