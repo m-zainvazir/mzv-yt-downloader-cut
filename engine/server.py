@@ -43,6 +43,8 @@ from .workspaces import OWNER, USERS_DIR, Workspace, Workspaces
 
 LAUNCH_CODE_TTL = 60  # seconds a one-time launch code stays valid
 IDLE_EXIT = 120       # seconds with no tab and nothing running before the engine exits
+HOUSEKEEP_EVERY = 300  # server: seconds between clean-ups of files waiting for a browser
+SERVER_DEFAULTS = {"parallel": 1}  # PLAN §18: one download at a time on a server until the admin raises it
 log = logging.getLogger("server")
 
 LOCKED_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{name}</title>
@@ -146,7 +148,8 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     limiter = LoginLimiter()
     bus = EventBus()
     health = YouTubeHealth(bus)  # is YouTube refusing this engine right now? (the "blocked" banner)
-    settings = SettingsStore()  # server-wide settings, and the owner's personal ones (PLAN §18, C2)
+    # Server-wide settings, and the owner's personal ones (PLAN §18, C2). A server starts gentler on YouTube.
+    settings = SettingsStore(defaults=None if deploy.desktop else SERVER_DEFAULTS)
     tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
     backend = make_backend(demo, settings)
     detail_spacing = (0.0 if demo else DETAIL_SPACING) if spacing is None else spacing
@@ -163,6 +166,9 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     jobs.youtube = health
     jobs.keep_hours = deploy.keep_hours
     jobs.hide_paths = not deploy.desktop
+    if not deploy.desktop:  # waiting files: deleted after keep_hours, and no more than disk_limit_gb (C5)
+        jobs.disk_limit = int(deploy.disk_limit_gb * 1e9)
+        jobs.housekeep_every = HOUSEKEEP_EVERY
 
     def is_admin(user: str) -> bool:
         return users.is_admin(user) if users else user == OWNER
@@ -499,13 +505,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     def server_info() -> dict:
         """Settings → Server (admin): waiting files, cookies, how the engine reaches YouTube."""
-        waiting = 0
-        if OUTBOX.is_dir():
-            for f in OUTBOX.rglob("*"):
-                try:
-                    waiting += f.stat().st_size if f.is_file() else 0
-                except OSError:
-                    pass
+        waiting = jobs.outbox_bytes()
         cookies = settings.get().cookies_file
         uploaded = None
         if cookies and Path(cookies).is_file():

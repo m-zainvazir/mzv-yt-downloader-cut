@@ -129,7 +129,7 @@ export const OwnFolder = {
     return { state, view, viaChrome, text, tip, toggle: () => setOwnFolder(!state.list.own_folder) };
   },
   template: `
-<span v-if="view.isPlaylistList.value" :title="tip" :style="block ? 'display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border)' : 'display:inline-flex;align-items:center;gap:8px;margin-right:10px'">
+<span v-if="view.isPlaylistList.value && !view.server.value" :title="tip" :style="block ? 'display:flex;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--border)' : 'display:inline-flex;align-items:center;gap:8px;margin-right:10px'">
   <button class="switch sm" :class="{on: state.list.own_folder && !viaChrome}" role="switch" :aria-checked="state.list.own_folder && !viaChrome"
     aria-label="Save this playlist in its own folder" :disabled="viaChrome" @click="toggle"><span class="knob"></span></button>
   <span class="note" :style="{color: viaChrome ? 'var(--muted)' : 'var(--text)'}">{{ text }}</span>

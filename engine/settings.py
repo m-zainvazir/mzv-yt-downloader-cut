@@ -74,17 +74,20 @@ def _clean(raw: dict[str, Any]) -> Settings:
 
 
 class SettingsStore:
-    def __init__(self, path=SETTINGS_FILE):
+    def __init__(self, path=SETTINGS_FILE, defaults: dict[str, Any] | None = None):
+        """defaults: values used until someone changes them (a server starts with 1 download at once)."""
         self.path = path
+        self._defaults = defaults or {}
         self._lock = threading.Lock()
         self._value = self._load()
 
     def _load(self) -> Settings:
         try:
             raw = json.loads(self.path.read_text(encoding="utf-8"))
-            return _clean(raw if isinstance(raw, dict) else {})
+            raw = raw if isinstance(raw, dict) else {}
         except (OSError, ValueError):
-            return Settings()
+            raw = {}
+        return _clean({**self._defaults, **raw})
 
     def get(self) -> Settings:
         return self._value

@@ -418,7 +418,7 @@ export const ServerSettings = {
         <div v-if="used" style="display:flex;flex-direction:column;gap:6px">
           <div class="srow"><span style="font-weight:600;font-size:.929rem">Files waiting on the server</span><span class="note">{{ used.text }}</span></div>
           <div class="bar" aria-hidden="true"><span :style="{width: used.pct + '%'}"></span></div>
-          <span class="note">Each file is deleted {{ keepHours }} hours after it finishes.</span>
+          <span class="note">Each file is deleted {{ keepHours }} hours after it finishes. When the limit is reached, files people have already saved go first; if that isn’t enough, new downloads wait for space.</span>
         </div>
         <div v-if="srv" class="srow">
           <span style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:.929rem">Connection to YouTube</span><span class="note">Set in the server’s setup file, not here.</span></span>

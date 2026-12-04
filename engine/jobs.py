@@ -34,6 +34,20 @@ MAX_WORKERS = 4
 PUBLISH_EVERY = 0.3  # seconds between progress updates to the page
 KEEP_FINISHED = 300  # finished jobs kept in memory (rows show "Saved")
 BOT_RETRY_WAIT = 60  # seconds to wait before the one automatic retry after YouTube's "not a bot" check
+MIN_FREE = 1_000_000_000  # server: always leave this much disk free for downloads in progress
+SPACE_CHECK_EVERY = 5.0  # seconds between looks at how full the outbox is
+WAITING_FOR_SPACE = "Waiting for space on the server"
+
+
+def folder_size(path: Path) -> int:
+    total = 0
+    if path.is_dir():
+        for f in path.rglob("*"):
+            try:
+                total += f.stat().st_size if f.is_file() else 0
+            except OSError:
+                pass
+    return total
 
 
 def q_label(c: dict) -> str:
@@ -92,6 +106,11 @@ class JobManager:
         self.youtube: Any = None  # YouTubeHealth: told when YouTube refuses or serves a download
         self.keep_hours = 24.0  # browser delivery: finished files wait this long on the server
         self.hide_paths = False  # on a server, job details carry file names, not the server's folders
+        # Server (PLAN §18, C5): a limit on files waiting in the outbox, and a clean-up every few minutes.
+        self.disk_limit: int | None = None  # bytes; None = no limit (desktop)
+        self.housekeep_every: float | None = None  # seconds; None = only when the engine starts (desktop)
+        self._space_checked = -1e9
+        self._space_ok = True
 
     # ---- lifecycle
     def start(self) -> None:
@@ -102,6 +121,74 @@ class JobManager:
             t = threading.Thread(target=self._worker, name=f"download-{i + 1}", daemon=True)
             t.start()
             self._threads.append(t)
+        if self.housekeep_every:
+            t = threading.Thread(target=self._housekeeper, name="outbox-cleanup", daemon=True)
+            t.start()
+            self._threads.append(t)
+
+    def _housekeeper(self) -> None:
+        while not self._stop.wait(self.housekeep_every):
+            try:
+                self.housekeep()
+            except Exception:  # noqa: BLE001 - a failed clean-up must never stop the engine
+                log.exception("Outbox clean-up failed")
+
+    def housekeep(self, now: float | None = None) -> None:
+        """Delete browser downloads older than keep_hours (waiting or not), and leftovers from before a restart."""
+        now = time.time() if now is None else now
+        cutoff = now - self.keep_hours * 3600
+        changed = False
+        with self._lock:
+            for job in self._jobs.values():
+                if job.get("via_chrome") and job["finished"] and job["finished"] < cutoff and not job.get("expired"):
+                    self._expire(job)
+                    changed = True
+            known = set(self._jobs)
+        if OUTBOX.is_dir():
+            for d in OUTBOX.iterdir():
+                try:
+                    if d.name not in known and d.stat().st_mtime < cutoff:
+                        shutil.rmtree(d, ignore_errors=True)
+                except OSError:
+                    pass
+        self._space_checked = -1e9  # look again at the next chance
+        if changed:
+            self._publish(True)
+
+    def _expire(self, job: dict) -> None:
+        """Its files are deleted from the server (caller holds the lock)."""
+        job["expired"] = True
+        self._deliveries.pop(job["id"], None)
+        shutil.rmtree(OUTBOX / job["id"], ignore_errors=True)
+
+    def outbox_bytes(self) -> int:
+        return folder_size(OUTBOX)
+
+    def _has_space(self) -> bool:
+        """Server: is there room for another browser download? Frees room by deleting files already saved."""
+        if not self.disk_limit:
+            return True
+        if time.monotonic() - self._space_checked < SPACE_CHECK_EVERY:
+            return self._space_ok
+        self._space_checked = time.monotonic()
+        used = self.outbox_bytes()
+        if used >= self.disk_limit:
+            # Oldest first, only files a browser has already taken: waiting ones stay until keep_hours.
+            saved = sorted((j for j in self._jobs.values() if j.get("via_chrome") and j["status"] == "done"
+                            and not j.get("expired") and j["id"] not in self._deliveries),
+                           key=lambda j: j["finished"] or 0)
+            for job in saved:
+                if used < self.disk_limit:
+                    break
+                used -= folder_size(OUTBOX / job["id"])
+                self._expire(job)
+                log.info("Outbox full: deleted %s (already saved)", job["id"])
+        try:
+            free = shutil.disk_usage(OUTBOX if OUTBOX.is_dir() else DATA_DIR).free
+        except OSError:
+            free = MIN_FREE + 1
+        self._space_ok = used < self.disk_limit and free > MIN_FREE
+        return self._space_ok
 
     def stop(self) -> None:
         self._stop.set()
@@ -111,6 +198,7 @@ class JobManager:
             self._wake.notify_all()
 
     def _clean_outbox(self) -> None:
+        """At start: no job is known yet, so anything older than keep_hours goes."""
         if not OUTBOX.is_dir():
             return
         cutoff = time.time() - self.keep_hours * 3600
@@ -133,6 +221,7 @@ class JobManager:
                 out["dest_dir"] = ""
             out["via_browser"] = True
             out["waiting"] = job["id"] in self._deliveries
+            out["expired"] = bool(job.get("expired"))
             out["expires"] = job["finished"] + self.keep_hours * 3600 if job["finished"] else None
         return out
 
@@ -306,9 +395,15 @@ class JobManager:
                 if active < limit:
                     for jid in reversed(self._order):  # oldest first
                         job = self._jobs[jid]
-                        if job["status"] == "queued":
-                            job["status"], job["stage"] = "active", "Starting"
-                            return job
+                        if job["status"] != "queued":
+                            continue
+                        if job["via_chrome"] and not self._has_space():
+                            if job["stage"] != WAITING_FOR_SPACE:
+                                job["stage"] = WAITING_FOR_SPACE
+                                self._publish()
+                            continue
+                        job["status"], job["stage"] = "active", "Starting"
+                        return job
                 self._wake.wait(1.0)
         return None
 

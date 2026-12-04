@@ -67,7 +67,7 @@ export const DownloadsDrawer = {
     const isHist = computed(() => state.ui.drawerTab === 'hist');
     // Server (C4, option A): finished files that still wait on the server, with Save / Save again.
     const server = view.server;
-    const ready = computed(() => (server.value ? state.jobs.filter((j) => j.via_browser && j.status === 'done'
+    const ready = computed(() => (server.value ? state.jobs.filter((j) => j.via_browser && j.status === 'done' && !j.expired
       && (!j.expires || j.expires * 1000 > state.ui.now)) : []));
     const waiting = computed(() => ready.value.filter((j) => j.waiting));
     const keepHours = computed(() => (state.deploy && state.deploy.keep_hours) || 24);
@@ -81,7 +81,7 @@ export const DownloadsDrawer = {
       return state.history.filter((h) => !q || (h.title || '').toLowerCase().includes(q));
     });
     const line = (j) => {
-      if (j.status === 'queued') return 'Waiting for a free slot';
+      if (j.status === 'queued') return j.stage || 'Waiting for a free slot';
       if (j.status === 'failed' && view.server.value && /not a bot/i.test(j.error || '')) return 'Blocked by YouTube. See the message above the list.';
       if (j.status === 'failed') return j.error || 'Failed';
       if (j.status === 'active' && j.stage && j.stage !== 'Downloading') return j.stage + '…';
