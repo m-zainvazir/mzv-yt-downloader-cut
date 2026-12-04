@@ -19,9 +19,8 @@ from pathlib import Path
 
 import uvicorn
 
-from . import deploy as deployment
+from . import deploy as deployment, pylib
 from .config import ENGINE_FILE, LOG_DIR, SECRET_FILE, ensure_dirs
-from .server import create_app
 
 
 def setup_logging(to_console: bool = False) -> None:
@@ -97,6 +96,10 @@ def main() -> None:
     ensure_dirs()
     setup_logging(to_console=not deploy.desktop)
     log = logging.getLogger("engine")
+    if not deploy.desktop:
+        pylib.activate()  # a newer yt-dlp saved by "Update now" (data/pylib) wins; before anything imports yt_dlp
+    from .server import create_app
+
     secret = load_or_create_secret()
     sock = bind_socket(deploy.host, deploy.port, wait=15 if "--after" in sys.argv else 0, fallback=deploy.desktop)
     port = sock.getsockname()[1]

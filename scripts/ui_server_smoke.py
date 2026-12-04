@@ -112,9 +112,11 @@ def main() -> int:
         page.wait_for_selector("text=YouTube is blocking this server right now")
         assert page.locator("text=If it lasts all day").count() == 1  # the member's wording
         shot("5-blocked")
+        app.state.health.failed("HTTP Error 429: Too Many Requests")
+        page.wait_for_selector("text=YouTube is limiting this server right now")
         app.state.health.worked()
-        page.wait_for_selector("text=YouTube is blocking this server right now", state="detached")
-        checks.append("the YouTube-blocked banner comes and goes with YouTube")
+        page.wait_for_selector("text=YouTube is limiting this server right now", state="detached")
+        checks.append("the YouTube-blocked banner comes and goes with YouTube (bot check and rate limit)")
 
         # a download that finishes while no tab is open waits for a Save click
         ids = [it["id"] for it in page.request.get(base + "/api/list").json()["items"] if it["status"] != "unavailable"]

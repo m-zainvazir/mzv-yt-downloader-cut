@@ -494,11 +494,14 @@ class JobManager:
                 from_ytdlp = type(exc).__module__.startswith("yt_dlp")
                 if self.youtube:
                     self.youtube.failed(str(exc))
-                job.update(status="failed", stage="", error=friendly_error(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
+                job.update(status="failed", stage="", error=self._explain(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
                            finished=time.time())
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
             job["speed"], job["eta"] = None, None
+
+    def _explain(self, message: str) -> str:
+        return self.youtube.explain(message) if self.youtube else friendly_error(message)
 
     def _record(self, job: dict) -> None:
         if not self._history:

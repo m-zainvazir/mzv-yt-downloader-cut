@@ -14,6 +14,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import hmac
+import json
 import logging
 import os
 import re
@@ -21,6 +22,7 @@ import secrets
 import shutil
 import threading
 import time
+import urllib.request
 from pathlib import Path
 from typing import Any, Callable, Literal
 
@@ -29,7 +31,7 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, PlainTex
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, ValidationError
 
-from . import auth, browsers, deploy as deployment, dialogs, notify, tools, updater
+from . import auth, browsers, deploy as deployment, dialogs, notify, pylib, tools, updater
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .deploy import Deploy
 from .events import EventBus
@@ -123,7 +125,7 @@ SECURITY_HEADERS = {"X-Content-Type-Options": "nosniff", "Referrer-Policy": "sam
 OPEN_PATHS = {"/login", "/logout", "/api/login"}  # reachable without being logged in
 
 
-def make_backend(demo: bool, settings: SettingsStore):
+def make_backend(demo: bool, settings: SettingsStore, deploy: Deploy | None = None):
     if demo:
         from .demo import DemoBackend
 
@@ -131,7 +133,7 @@ def make_backend(demo: bool, settings: SettingsStore):
     else:
         from .youtube import YouTubeBackend
 
-        backend = YouTubeBackend(settings.get)
+        backend = YouTubeBackend(settings.get, proxy=deploy and deploy.yt_proxy, pot_url=deploy and deploy.pot_url)
     return lambda: backend
 
 
@@ -147,11 +149,12 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     users = Users() if deploy.auth != "local" else None
     limiter = LoginLimiter()
     bus = EventBus()
-    health = YouTubeHealth(bus)  # is YouTube refusing this engine right now? (the "blocked" banner)
+    update_target = None if deploy.desktop else pylib.PYLIB  # a server keeps yt-dlp updates in data/ (C6)
+    health = YouTubeHealth(bus, server=not deploy.desktop)  # is YouTube refusing this engine right now? (the "blocked" banner)
     # Server-wide settings, and the owner's personal ones (PLAN §18, C2). A server starts gentler on YouTube.
     settings = SettingsStore(defaults=None if deploy.desktop else SERVER_DEFAULTS)
     tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
-    backend = make_backend(demo, settings)
+    backend = make_backend(demo, settings, deploy)
     detail_spacing = (0.0 if demo else DETAIL_SPACING) if spacing is None else spacing
 
     def make_lists(_user: str, user_settings: Callable[[], Any], channel: Any, path: Path) -> ListManager:
@@ -231,7 +234,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     def auto_update() -> None:
         if demo or not settings.get().auto_update:
             return
-        result = updater.check_and_update()
+        result = updater.check_and_update(target=update_target)
         if result["updated"]:
             bus.publish("notice", {"level": "info", "text": result["message"]})
             restart_when_idle()
@@ -512,7 +515,27 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             uploaded = Path(cookies).stat().st_mtime
         return {"waiting_bytes": waiting, "disk_limit_gb": deploy.disk_limit_gb, "keep_hours": deploy.keep_hours,
                 "connection": "proxy" if deploy.yt_proxy else "direct", "cookies_uploaded": uploaded,
-                "youtube": health.public()}
+                "youtube": health.public(), "pot": pot_status(), "yt_dlp_saved": pylib.staged_version()}
+
+    def pot_status() -> dict | None:
+        """The PO-token helper (MZV_POT_URL): is its plugin installed, and does the helper answer?"""
+        if not deploy.pot_url:
+            return None
+        from importlib.metadata import PackageNotFoundError, version
+
+        try:
+            plugin = version(updater.POT_PLUGIN)
+        except PackageNotFoundError:
+            plugin = None
+        answer = None
+        try:  # straight to the helper, never through a proxy
+            opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+            with opener.open(deploy.pot_url + "/ping", timeout=2) as resp:
+                answer = json.loads(resp.read(4096) or b"{}")
+        except (OSError, ValueError):
+            pass
+        return {"plugin": plugin, "reachable": answer is not None,
+                "version": answer.get("version") if isinstance(answer, dict) else None}
 
     # ---- YouTube cookies sent from the browser (a server can't open a file picker on the admin's PC)
     COOKIE_LINE = re.compile(r"^#?(?:HttpOnly_)?\.?[\w.-]*(?:youtube|google)\.com\t", re.I | re.M)
@@ -553,7 +576,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         require_admin(request)
         if demo:
             return {"message": "Demo mode: updates are skipped.", "updated": False}
-        result = await asyncio.to_thread(updater.check_and_update, body.pre, True)
+        result = await asyncio.to_thread(updater.check_and_update, body.pre, True, update_target)
         if result["updated"]:
             restart_when_idle()
             result["message"] += " The engine restarts to use it" + (" after the current downloads." if jobs.busy() else ".")

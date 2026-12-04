@@ -120,14 +120,16 @@ export const YouTubeBanner = {
   setup() {
     const show = computed(() => view.server.value && state.youtube && state.youtube.blocked);
     const admin = computed(() => !!(state.me && state.me.admin));
-    return { show, admin, retry: () => fetchLinks(), settings: () => openSettings('server'), state };
+    const rate = computed(() => state.youtube && state.youtube.reason === 'rate');
+    return { show, admin, rate, retry: () => fetchLinks(), settings: () => openSettings('server'), state };
   },
   template: `
 <div v-if="show" class="badbox" role="alert">
   <Icon name="shield" :size="22" style="flex:0 0 auto;color:var(--danger);margin-top:1px"/>
   <div style="flex:1;display:flex;flex-direction:column;gap:6px">
-    <span style="font-weight:700;font-size:1.071rem">YouTube is blocking this server right now</span>
-    <span style="font-size:.929rem">YouTube asked the server to prove it isn’t a bot, so links can’t be fetched and downloads may fail. It isn’t your link. This often clears within an hour or two.</span>
+    <span style="font-weight:700;font-size:1.071rem">{{ rate ? 'YouTube is limiting this server right now' : 'YouTube is blocking this server right now' }}</span>
+    <span v-if="rate" style="font-size:.929rem">YouTube says the server sent too many requests, so links can’t be fetched and downloads may fail. It isn’t your link. This usually clears within an hour.</span>
+    <span v-else style="font-size:.929rem">YouTube asked the server to prove it isn’t a bot, so links can’t be fetched and downloads may fail. It isn’t your link. This often clears within an hour or two.</span>
     <span v-if="admin" class="note" style="color:var(--text)"><b>For you as admin:</b> uploading cookies from a spare account (Settings → Server) usually fixes it. If it keeps happening, the setup guide shows how to send YouTube traffic through another connection.</span>
     <span v-else class="note" style="color:var(--text)">If it lasts all day, tell the person who runs this server.</span>
     <span style="display:flex;gap:8px;margin-top:2px;flex-wrap:wrap">
@@ -401,7 +403,7 @@ export const ServerSettings = {
           <span style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:.929rem">Update the engine automatically</span><span class="note">Gets the newest yt-dlp each time the engine starts.</span></span>
           <span style="display:flex;align-items:center;gap:10px"><button class="btn sm" @click="updateNow">Update now</button>
             <button class="switch" :class="{on: s.auto_update}" role="switch" :aria-checked="s.auto_update" aria-label="Update the engine automatically" @click="setSetting({auto_update: !s.auto_update})"><span class="knob"></span></button></span></div>
-        <div v-if="engine" class="note mono" style="font-size:.786rem">yt-dlp {{ engine.yt_dlp }} · FFmpeg {{ engine.ffmpeg || 'not found' }} · JavaScript runtime {{ engine.node || 'not found' }}</div>
+        <div v-if="engine" class="note mono" style="font-size:.786rem">yt-dlp {{ engine.yt_dlp }} · FFmpeg {{ engine.ffmpeg || 'not found' }} · JavaScript runtime {{ engine.node || 'not found' }}<span v-if="srv && srv.yt_dlp_saved && srv.yt_dlp_saved !== engine.yt_dlp"> · yt-dlp {{ srv.yt_dlp_saved }} is saved and used after the next restart</span></div>
 
         <div class="srow">
           <span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:.929rem">YouTube cookies (optional)</span>
@@ -422,7 +424,11 @@ export const ServerSettings = {
         </div>
         <div v-if="srv" class="srow">
           <span style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:.929rem">Connection to YouTube</span><span class="note">Set in the server’s setup file, not here.</span></span>
-          <span class="tag" :class="state.youtube.blocked ? 'warn' : 'ok'">{{ srv.connection === 'proxy' ? 'Through a proxy' : 'Direct' }} · {{ state.youtube.blocked ? 'blocked right now' : 'working' }}</span>
+          <span class="tag" :class="state.youtube.blocked ? 'warn' : 'ok'">{{ srv.connection === 'proxy' ? 'Through a proxy' : 'Direct' }} · {{ state.youtube.blocked ? (state.youtube.reason === 'rate' ? 'limited right now' : 'blocked right now') : 'working' }}</span>
+        </div>
+        <div v-if="srv && srv.pot" class="srow">
+          <span style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:.929rem">PO-token helper</span><span class="note">Makes the server look more like a real browser to YouTube. Set in the setup file.</span></span>
+          <span class="tag" :class="srv.pot.plugin && srv.pot.reachable ? 'ok' : 'warn'">{{ !srv.pot.plugin ? 'Plugin missing' : srv.pot.reachable ? 'Answering' + (srv.pot.version ? ' · ' + srv.pot.version : '') : 'Not answering' }}</span>
         </div>
       </div>
     </template>

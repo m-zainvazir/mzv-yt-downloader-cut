@@ -206,6 +206,9 @@ class ListManager:
         self._demo_thumbs = False  # demo videos have no YouTube thumbnails
         self._boards: dict[str, dict] = {}  # storyboards, sent only when the trim editor asks
 
+    def _explain(self, message: str) -> str:
+        return self.youtube.explain(message) if self.youtube else friendly_error(message)
+
     # ---- lifecycle
     def start(self) -> None:
         self.restore()
@@ -373,7 +376,7 @@ class ListManager:
             if self.youtube:
                 self.youtube.failed(str(exc))
             with self._lock:
-                src["error"] = friendly_error(str(exc))
+                src["error"] = self._explain(str(exc))
                 self._bus.publish("notice", {"level": "error", "text": src["error"]})
         finally:
             with self._lock:
@@ -499,7 +502,7 @@ class ListManager:
                                 self._boards.pop(next(iter(self._boards)))
                             self._boards[vid] = details["storyboard"]
                     else:
-                        item["status"], item["reason"] = "unavailable", friendly_error(error or "")
+                        item["status"], item["reason"] = "unavailable", self._explain(error or "")
                         if self.youtube:
                             self.youtube.failed(error or "")
                     self._pub_items([vid])

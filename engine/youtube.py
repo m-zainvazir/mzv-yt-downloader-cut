@@ -180,10 +180,44 @@ def is_bot_check(message: str) -> bool:
     return "not a bot" in m or ("confirm you" in m and "bot" in m)
 
 
-def friendly_error(message: str) -> str:
+def is_rate_limited(message: str) -> bool:
+    """HTTP 429 / "Too Many Requests": YouTube slows this address down for a while."""
     m = (message or "").lower()
+    return "http error 429" in m or "too many requests" in m or "rate-limited" in m or "rate limited" in m
+
+
+def block_reason(message: str) -> str | None:
+    """"bot" or "rate" when YouTube is refusing this address (not this one video), else None."""
+    if is_bot_check(message):
+        return "bot"
+    if is_rate_limited(message):
+        return "rate"
+    return None
+
+
+SERVER_BLOCKED = {  # on a server the people using it can't add cookies; the banner above the list explains
+    "bot": "YouTube is blocking this server right now. See the message above the list.",
+    "rate": "YouTube is limiting this server right now. See the message above the list.",
+}
+
+
+ANSI = re.compile(r"\x1b\[[0-9;]*m")  # yt-dlp colours "ERROR:" when it thinks it writes to a terminal
+
+
+def is_proxy_failure(message: str) -> bool:
+    m = (message or "").lower()
+    return "proxyerror" in m or "socks" in m or "tunnel connection failed" in m
+
+
+def friendly_error(message: str, server: bool = False) -> str:
+    message = ANSI.sub("", message or "")
+    m = message.lower()
     if "private video" in m:
         return "This video is private, so it will be skipped."
+    if is_proxy_failure(m):  # only possible with MZV_YT_PROXY, i.e. on a server
+        return "The server can’t reach YouTube through its proxy. Tell the person who runs this server."
+    if server and block_reason(m):
+        return SERVER_BLOCKED[block_reason(m)]
     if is_bot_check(m):
         return "YouTube asked to confirm you’re not a bot. Add a cookies.txt in Settings, or try again later."
     if "confirm your age" in m or "age-restricted" in m or "inappropriate for some users" in m:
@@ -227,8 +261,10 @@ def flat_entry(e: dict, fallback_channel: str | None) -> dict | None:
 class YouTubeBackend:
     """Real backend. Every call opens its own YoutubeDL (thread-safe use from worker threads)."""
 
-    def __init__(self, settings_getter: Callable[[], Any]):
+    def __init__(self, settings_getter: Callable[[], Any], proxy: str | None = None, pot_url: str | None = None):
         self._settings = settings_getter
+        self._proxy = proxy  # MZV_YT_PROXY: all YouTube traffic (pages, video, subtitles) goes through it
+        self._pot_url = pot_url  # MZV_POT_URL: the bgutil PO-token helper (server only, PLAN §18 C6)
 
     def _opts(self, **extra: Any) -> dict:
         s = self._settings()
@@ -246,6 +282,10 @@ class YouTubeBackend:
         cookies = getattr(s, "cookies_file", None)
         if cookies:
             opts["cookiefile"] = cookies
+        if self._proxy:
+            opts["proxy"] = self._proxy
+        if self._pot_url:
+            opts["extractor_args"] = {"youtubepot-bgutilhttp": {"base_url": [self._pot_url]}}
         opts.update(extra)
         return opts
 

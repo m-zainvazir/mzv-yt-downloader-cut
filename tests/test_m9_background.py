@@ -24,7 +24,7 @@ def test_update_skips_when_checked_recently(monkeypatch):
 def test_update_upgrades_when_newer(monkeypatch):
     calls = []
     monkeypatch.setattr(updater, "latest_version", lambda pre=False: "2099.1.1")
-    monkeypatch.setattr(updater, "upgrade", lambda pre=False: (calls.append(pre) or (True, "")))
+    monkeypatch.setattr(updater, "upgrade", lambda pre=False, target=None: (calls.append(pre) or (True, "")))
     r = updater.check_and_update(force=True)
     assert r["updated"] and r["latest"] == "2099.1.1" and calls == [False]
 

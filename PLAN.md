@@ -412,7 +412,7 @@ A **profile** (`desktop` / `server`) sets defaults for three switches and turns 
 |---|---|
 | Who can use it (`MZV_AUTH`) | `local` (desktop-shortcut key, today) · `accounts` (the app's own log-in) · `header` (trust Tailscale / Cloudflare Access identity) |
 | Where files go (`MZV_DELIVERY`) | `folder` (today) · `browser` (each person downloads to their own device) |
-| Where YouTube traffic leaves from (`MZV_YT_PROXY`) | empty = direct · any proxy URL (home PC via Tailscale, WARP, paid). Plus the optional PO-token helper and an admin cookies.txt |
+| Where YouTube traffic leaves from (`MZV_YT_PROXY`) | empty = direct · any proxy URL (home PC via Tailscale, WARP, paid). Plus the optional PO-token helper (`MZV_POT_URL`, empty = none) and an admin cookies.txt |
 
 | Option | Profile | Log-in | Files | YouTube traffic | Runs as |
 |---|---|---|---|---|---|
@@ -451,6 +451,13 @@ A **profile** (`desktop` / `server`) sets defaults for three switches and turns 
   - The "downloads finished" toast on a server no longer mentions Windows; it offers "Notify me next time".
   - Tests: 137 passed (3 new); the server Chrome run now checks 10 things (member and admin Settings, banner, waiting file, password change, people), 2 of 2 Chrome runs passed. Left for later: making someone admin is still command-line only (`python -m engine.users admin <name>`), and the runtime line says "JavaScript runtime" until Deno arrives with Docker (C7).
 - **C5 done (4 Dec 2026).** On a server, files waiting for a browser are now looked after while the engine runs, not only when it starts: every 5 minutes anything older than `MZV_KEEP_HOURS` (24) is deleted, saved or not, and Downloads stops offering it. The outbox is capped at `MZV_DISK_LIMIT_GB` (20); when it's full, files a browser has already taken go first (oldest first), files nobody has saved yet are never deleted early, and if that isn't enough new downloads wait with "Waiting for space on the server" (also when less than 1 GB of disk is left). A new server starts with **1 download at once** (the admin can raise it; a saved choice wins). The "Own folder" switch is hidden on a server. Desktop unchanged (no limit, no periodic clean-up). Tests: 140 passed (3 new in `tests/test_cleanup.py`), 2 of 2 Chrome runs passed.
+- **C6 done (4 Dec 2026).** Getting through to YouTube from a server:
+  - **Proxy:** `MZV_YT_PROXY` (e.g. `socks5://warp:1080`) now carries all YouTube traffic (pages, video, subtitles). A dead proxy shows "The server can't reach YouTube through its proxy".
+  - **PO-token helper:** new `MZV_POT_URL` (e.g. `http://bgutil:4416`) points yt-dlp at the bgutil helper. The plugin `bgutil-ytdlp-pot-provider` goes in the server image (C7), not the desktop `.venv`. Settings → Server shows a "PO-token helper" row: Answering · version / Not answering / Plugin missing.
+  - **Block messages:** a 429 "Too many requests" now counts as a block, like the bot check. The banner then reads "YouTube is limiting this server right now". On a server, failed rows say "YouTube is blocking (or limiting) this server right now. See the message above the list.", not "add a cookies.txt". The desktop wording is unchanged. yt-dlp's terminal colour codes are removed from all error text.
+  - **yt-dlp updates:** on a server they install with `pip --target` into `data/pylib` (built in `pylib.new`, swapped in only when pip succeeds, the old copy removed at the next start). At start-up `engine/pylib.py` puts it first on the path, before anything loads yt-dlp, but only while it's newer than the image's; an older saved copy is deleted. The PO-token plugin is updated alongside when the image has it. Restart = exit, and Docker starts it again. Checked with real pip: nightly yt-dlp and curl_cffi both loaded from `data/`.
+  - Desktop unchanged. Tests: 153 passed (12 new in `tests/test_youtube_access.py`), 2 of 2 Chrome runs passed.
+  - Noted on 4 Dec: YouTube was giving **this PC's own connection** the bot check (429, then "confirm you're not a bot") with plain desktop options too. That's on YouTube's side; it usually clears in a few hours.
 
 ### Risks
 

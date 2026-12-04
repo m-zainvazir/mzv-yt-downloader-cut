@@ -82,7 +82,6 @@ export const DownloadsDrawer = {
     });
     const line = (j) => {
       if (j.status === 'queued') return j.stage || 'Waiting for a free slot';
-      if (j.status === 'failed' && view.server.value && /not a bot/i.test(j.error || '')) return 'Blocked by YouTube. See the message above the list.';
       if (j.status === 'failed') return j.error || 'Failed';
       if (j.status === 'active' && j.stage && j.stage !== 'Downloading') return j.stage + '…';
       const parts = [`${Math.round(j.progress || 0)}%`];

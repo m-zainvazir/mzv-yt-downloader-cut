@@ -16,7 +16,9 @@ server…) is read here from MZV_* environment variables, so switching options i
                      (Caddy, cloudflared, tailscale serve), whose X-Forwarded-For / identity header
                      is believed. Server default: loopback and private ranges, because in Docker only
                      the proxy can reach the app.
-    MZV_YT_PROXY     proxy URL for YouTube traffic    empty = direct
+    MZV_YT_PROXY     proxy URL for YouTube traffic    empty = direct, e.g. socks5://warp:1080
+    MZV_POT_URL      the PO-token helper (bgutil-ytdlp-pot-provider's HTTP server), e.g.
+                     http://bgutil:4416. Empty = none. Needs the plugin installed (the server image has it).
     MZV_KEEP_HOURS   hours finished files stay on the server for the browser to fetch (24)
     MZV_DISK_LIMIT_GB  most space finished files may take on the server (20)
 
@@ -59,6 +61,7 @@ class Deploy:
     public_url: str | None = None
     extra_hosts: tuple[str, ...] = field(default_factory=tuple)
     yt_proxy: str | None = None
+    pot_url: str | None = None
     keep_hours: float = 24.0
     disk_limit_gb: float = 20.0
     auth_header: str | None = None
@@ -158,6 +161,12 @@ def load(env: Mapping[str, str] | None = None) -> Deploy:
     if proxy and "://" not in proxy:
         raise DeployError(f"MZV_YT_PROXY={proxy!r} should look like socks5://host:1080 or http://host:8080")
 
+    pot_url = (env.get("MZV_POT_URL") or "").strip().rstrip("/") or None
+    if pot_url:
+        u = urlparse(pot_url)
+        if u.scheme not in ("http", "https") or not u.netloc:
+            raise DeployError(f"MZV_POT_URL={pot_url!r} should look like http://bgutil:4416")
+
     if server and auth == "local":
         raise DeployError("MZV_AUTH=local only works with the desktop shortcut. "
                           "On a server use MZV_AUTH=accounts (or header behind Tailscale / Cloudflare Access).")
@@ -182,7 +191,7 @@ def load(env: Mapping[str, str] | None = None) -> Deploy:
             raise DeployError(f"MZV_TRUSTED_PROXIES: {net!r} isn't an IP address or range.") from None
 
     return Deploy(profile=profile, auth=auth, delivery=delivery, host=host, port=port, public_url=public_url,
-                  extra_hosts=extra, yt_proxy=proxy, auth_header=auth_header, trusted_proxies=proxies,
+                  extra_hosts=extra, yt_proxy=proxy, pot_url=pot_url, auth_header=auth_header, trusted_proxies=proxies,
                   keep_hours=_number(env, "MZV_KEEP_HOURS", 24.0),
                   disk_limit_gb=_number(env, "MZV_DISK_LIMIT_GB", 20.0))
 

@@ -2,6 +2,7 @@
 
 yt-dlp is the only part that needs regular updates (YouTube changes often). Updates install into the
 project's .venv with pip (cache in data/cache/pip); the new version is used after the engine restarts.
+On a server they go into data/pylib instead (engine/pylib.py), so they survive the container being recreated.
 """
 from __future__ import annotations
 
@@ -21,6 +22,7 @@ log = logging.getLogger("updater")
 STATE_FILE = DATA_DIR / "update.json"
 CHECK_EVERY = 12 * 3600  # seconds between automatic checks
 PACKAGE = "yt-dlp[default,curl-cffi]"
+POT_PLUGIN = "bgutil-ytdlp-pot-provider"  # the PO-token plugin (server image only): updated alongside yt-dlp
 NO_WINDOW = getattr(subprocess, "CREATE_NO_WINDOW", 0)
 
 
@@ -59,7 +61,21 @@ def _python() -> str:
     return str(console if console.exists() else exe)
 
 
-def upgrade(pre: bool = False, timeout: float = 600) -> tuple[bool, str]:
+def server_packages() -> list[str]:
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        version(POT_PLUGIN)
+        return [PACKAGE, POT_PLUGIN]
+    except PackageNotFoundError:
+        return [PACKAGE]
+
+
+def upgrade(pre: bool = False, timeout: float = 600, target: Path | None = None) -> tuple[bool, str]:
+    if target is not None:
+        from . import pylib
+
+        return pylib.install(server_packages(), pre=pre, timeout=timeout, root=target)
     env = dict(os.environ, PIP_CACHE_DIR=str(CACHE_DIR / "pip"), PIP_DISABLE_PIP_VERSION_CHECK="1")
     cmd = [_python(), "-m", "pip", "install", "--upgrade", "--quiet"] + (["--pre"] if pre else []) + [PACKAGE]
     proc = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout, env=env, creationflags=NO_WINDOW)
@@ -81,8 +97,11 @@ def _save_state(state: dict) -> None:
         pass
 
 
-def check_and_update(pre: bool = False, force: bool = False) -> dict:
-    """Returns {"updated", "version", "latest", "message"}. Never raises (network trouble is reported)."""
+def check_and_update(pre: bool = False, force: bool = False, target: Path | None = None) -> dict:
+    """Returns {"updated", "version", "latest", "message"}. Never raises (network trouble is reported).
+
+    target: where to install (a server's data/pylib); None = this Python's own packages (the desktop .venv).
+    """
     current = installed_version()
     state = _load_state()
     if not force and time.time() - state.get("checked", 0) < CHECK_EVERY:
@@ -96,7 +115,7 @@ def check_and_update(pre: bool = False, force: bool = False) -> dict:
     if not is_newer(latest, current):
         return {"updated": False, "version": current, "latest": latest,
                 "message": f"yt-dlp {current} is the newest {'build' if pre else 'stable version'}."}
-    ok, out = upgrade(pre=pre)
+    ok, out = upgrade(pre=pre, target=target)
     if not ok:
         log.warning("yt-dlp update failed: %s", out)
         return {"updated": False, "version": current, "latest": latest, "message": "The update failed. Details are in the log."}

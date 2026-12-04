@@ -272,7 +272,7 @@ def test_server_details_are_for_the_admin(server):
     log_in(server, "zain", "admin-password")
     info = server.get("/api/engine").json()["server"]
     assert info["disk_limit_gb"] == 20 and info["keep_hours"] == 24 and info["connection"] == "direct"
-    assert info["youtube"] == {"blocked": False, "since": None}
+    assert info["youtube"] == {"blocked": False, "since": None, "reason": None} and info["pot"] is None
     log_in(server, "anna", "anna-password")
     assert "server" not in server.get("/api/engine").json()
 
@@ -286,4 +286,4 @@ def test_youtube_block_comes_and_goes(server):
     log_in(server, "zain", "admin-password")
     assert server.get("/api/engine").json()["server"]["youtube"]["blocked"] is True
     health.worked()
-    assert health.public() == {"blocked": False, "since": None}
+    assert health.public() == {"blocked": False, "since": None, "reason": None}
