@@ -11,14 +11,75 @@
       "x": 0,
       "y": 0
     },
-    "Server.dc.html": {
-      "expand": "fill",
-      "h": 1200,
-      "is_interactive": true,
-      "title": "Server version · log-in, people, getting files (pick A or B per screen)",
-      "w": 1440,
-      "x": 1520,
-      "y": 0
+    "Server-login-A.dc.html": {
+      "x": 1600,
+      "y": 0,
+      "w": 1280,
+      "h": 780,
+      "title": "Log-in · A · plain card (follows the plan)"
+    },
+    "Server-login-B.dc.html": {
+      "x": 2960,
+      "y": 0,
+      "w": 1280,
+      "h": 780,
+      "title": "Log-in · B · card with a welcome side"
+    },
+    "Server-header-A.dc.html": {
+      "x": 1600,
+      "y": 1160,
+      "w": 1280,
+      "h": 520,
+      "title": "Header · A · name opens a menu (follows the plan)"
+    },
+    "Server-header-B.dc.html": {
+      "x": 2960,
+      "y": 1160,
+      "w": 1280,
+      "h": 520,
+      "title": "Header · B · name and Log out always showing"
+    },
+    "Server-settings-A.dc.html": {
+      "x": 1600,
+      "y": 2060,
+      "w": 1280,
+      "h": 2050,
+      "title": "Settings · A · one window, as today (follows the plan)"
+    },
+    "Server-settings-B.dc.html": {
+      "x": 2960,
+      "y": 2060,
+      "w": 1960,
+      "h": 2050,
+      "title": "Settings · B · three tabs"
+    },
+    "Server-files-A.dc.html": {
+      "x": 1600,
+      "y": 4490,
+      "w": 1280,
+      "h": 760,
+      "title": "Files · A · save themselves (follows the plan)"
+    },
+    "Server-files-B.dc.html": {
+      "x": 2960,
+      "y": 4490,
+      "w": 1280,
+      "h": 760,
+      "title": "Files · B · you press Save"
+    },
+    "Server-blocked-A.dc.html": {
+      "x": 1600,
+      "y": 5630,
+      "w": 1280,
+      "h": 640,
+      "title": "YouTube blocked · A · banner (follows the plan)"
+    },
+    "Server-blocked-B.dc.html": {
+      "x": 2960,
+      "y": 5630,
+      "w": 1280,
+      "h": 640,
+      "title": "YouTube blocked · B · only where it failed"
     }
   },
   "createdOnFiles": {
@@ -38,18 +99,107 @@
       "x": 0,
       "y": -300
     },
-    "server": {
+    "server-intro": {
+      "x": 1600,
+      "y": -640,
+      "w": 1280,
+      "size": "l",
+      "fill": "blue",
+      "text": "Server version (C4). Each row is one screen. LEFT = Option A: follows the plan and today’s look. RIGHT = Option B. The note at the end of each row lists what B changes. Pick A or B for each row. Shown as the admin (zain); the desktop app stays exactly as it is today."
+    },
+    "server-login-title": {
       "kind": "title1",
-      "maxW": 1440,
-      "text": "Server version (C4) — pick A or B for each screen",
+      "x": 1600,
+      "y": -260,
+      "text": "1 · Log-in page",
       "w": 240,
-      "x": 1520,
-      "y": -300
+      "maxW": 2640
+    },
+    "server-login-diff": {
+      "x": 4320,
+      "y": 0,
+      "w": 420,
+      "size": "m",
+      "fill": "orange",
+      "text": "Log-in: B differs from A\n• A coloured panel on the left with the app name and three lines on what it does.\n• The card is wider (860 px instead of 380 px). On a phone the panel goes above the form.\n• The form is the same."
+    },
+    "server-header-title": {
+      "kind": "title1",
+      "x": 1600,
+      "y": 900,
+      "text": "2 · Your name and Log out (header)",
+      "w": 240,
+      "maxW": 2640
+    },
+    "server-header-diff": {
+      "x": 4320,
+      "y": 1160,
+      "w": 420,
+      "size": "m",
+      "fill": "orange",
+      "text": "Header: B differs from A\n• No menu: Log out is always one click away.\n• Change password is only in Settings → My account.\n• Uses more room, so on a phone the header wraps to two lines sooner."
+    },
+    "server-settings-title": {
+      "kind": "title1",
+      "x": 1600,
+      "y": 1800,
+      "text": "3 · Settings and People (admin)",
+      "w": 240,
+      "maxW": 3320
+    },
+    "server-settings-diff": {
+      "x": 5000,
+      "y": 2060,
+      "w": 420,
+      "size": "m",
+      "fill": "orange",
+      "text": "Settings: B differs from A\n• Tabs at the top: For me, Server, People. Each tab holds the same sections as in A.\n• Less scrolling for the admin.\n• Members see no tabs at all, only “For me”."
+    },
+    "server-files-title": {
+      "kind": "title1",
+      "x": 1600,
+      "y": 4230,
+      "text": "4 · Getting finished files",
+      "w": 240,
+      "maxW": 2640
+    },
+    "server-files-diff": {
+      "x": 4320,
+      "y": 4490,
+      "w": 420,
+      "size": "m",
+      "fill": "orange",
+      "text": "Getting files: B differs from A\n• Nothing downloads by itself; every finished file gets a Save button, plus Save all.\n• Closing the tab mid-batch never loses a file.\n• One extra click per batch.\n(The finish message is the same in both.)"
+    },
+    "server-blocked-title": {
+      "kind": "title1",
+      "x": 1600,
+      "y": 5370,
+      "text": "5 · When YouTube blocks the server",
+      "w": 240,
+      "maxW": 2640
+    },
+    "server-blocked-diff": {
+      "x": 4320,
+      "y": 5630,
+      "w": 420,
+      "size": "m",
+      "fill": "orange",
+      "text": "YouTube blocked: B differs from A\n• No banner: the link and each failed download say “Blocked by YouTube”.\n• Quieter, but people may not realise every link will fail until it clears.\n• The admin tip sits under the failed download."
     }
   },
   "order": [
     "App.dc.html",
-    "Server.dc.html"
+    "Server-login-A.dc.html",
+    "Server-login-B.dc.html",
+    "Server-header-A.dc.html",
+    "Server-header-B.dc.html",
+    "Server-settings-A.dc.html",
+    "Server-settings-B.dc.html",
+    "Server-files-A.dc.html",
+    "Server-files-B.dc.html",
+    "Server-blocked-A.dc.html",
+    "Server-blocked-B.dc.html"
   ],
   "pages": [],
   "title": "MZV YT Downloader UI"
