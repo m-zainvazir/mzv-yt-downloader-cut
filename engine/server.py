@@ -16,6 +16,7 @@ import contextlib
 import hmac
 import logging
 import os
+import re
 import secrets
 import shutil
 import threading
@@ -32,6 +33,7 @@ from . import auth, browsers, deploy as deployment, dialogs, notify, tools, upda
 from .config import APP_NAME, COOKIE_NAME, DATA_DIR, WEB_DIR
 from .deploy import Deploy
 from .events import EventBus
+from .health import YouTubeHealth
 from .history import History
 from .jobs import OUTBOX, JobManager
 from .listing import DETAIL_SPACING, DETAIL_WORKERS, ListManager, PatchError
@@ -105,6 +107,10 @@ class NewUserBody(BaseModel):
     admin: bool = False
 
 
+class CookiesBody(BaseModel):
+    text: str = Field(max_length=2_000_000)
+
+
 class UserPatchBody(BaseModel):
     password: str | None = Field(None, max_length=500)
     admin: bool | None = None
@@ -139,6 +145,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     users = Users() if deploy.auth != "local" else None
     limiter = LoginLimiter()
     bus = EventBus()
+    health = YouTubeHealth(bus)  # is YouTube refusing this engine right now? (the "blocked" banner)
     settings = SettingsStore()  # server-wide settings, and the owner's personal ones (PLAN §18, C2)
     tools.ensure_ffmpeg_on_path(settings.get().ffmpeg_dir)
     backend = make_backend(demo, settings)
@@ -147,11 +154,15 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     def make_lists(_user: str, user_settings: Callable[[], Any], channel: Any, path: Path) -> ListManager:
         lm = ListManager(backend, channel, user_settings, workers=workers, spacing=detail_spacing, path=path)
         lm._demo_thumbs = demo
+        lm.youtube = health
         return lm
 
     spaces = Workspaces(bus, settings, make_lists)
     history = History()
     jobs = JobManager(backend, bus, settings.get, history, user_settings=lambda u: spaces.get(u).settings.get())
+    jobs.youtube = health
+    jobs.keep_hours = deploy.keep_hours
+    jobs.hide_paths = not deploy.desktop
 
     def is_admin(user: str) -> bool:
         return users.is_admin(user) if users else user == OWNER
@@ -183,6 +194,10 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     def who(request: Request) -> Workspace:
         return spaces.get(identify(request))
+
+    def me_info(user: str) -> dict:
+        account = users.get(user) if users else None
+        return {"id": user, "name": account["name"] if account else user, "admin": is_admin(user), "auth": deploy.auth}
 
     def restart_when_idle() -> None:
         """After a yt-dlp update: restart now if nothing is downloading, else after the batch."""
@@ -250,6 +265,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
     app = FastAPI(title=APP_NAME, docs_url=None, redoc_url=None, openapi_url=None, lifespan=lifespan)
     app.state.bus, app.state.settings, app.state.spaces, app.state.demo = bus, settings, spaces, demo
     app.state.jobs, app.state.history, app.state.deploy, app.state.users = jobs, history, deploy, users
+    app.state.health = health
     hosts = deploy.allowed_hosts(port)
     origins = deploy.allowed_origins(port)
     launch_codes: dict[str, float] = {}
@@ -376,9 +392,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
 
     @app.get("/api/me")
     async def me(request: Request):
-        user = identify(request)
-        account = users.get(user) if users else None
-        return {"id": user, "name": account["name"] if account else user, "admin": is_admin(user), "auth": deploy.auth}
+        return me_info(identify(request))
 
     @app.post("/api/me/password")
     async def change_my_password(body: PasswordBody, request: Request):
@@ -479,7 +493,50 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         if not admin:  # folders on the server are the admin's business
             info.pop("ffmpeg_dir", None)
             info.pop("data_dir", None)
+        elif not deploy.desktop:
+            info["server"] = await asyncio.to_thread(server_info)
         return info
+
+    def server_info() -> dict:
+        """Settings → Server (admin): waiting files, cookies, how the engine reaches YouTube."""
+        waiting = 0
+        if OUTBOX.is_dir():
+            for f in OUTBOX.rglob("*"):
+                try:
+                    waiting += f.stat().st_size if f.is_file() else 0
+                except OSError:
+                    pass
+        cookies = settings.get().cookies_file
+        uploaded = None
+        if cookies and Path(cookies).is_file():
+            uploaded = Path(cookies).stat().st_mtime
+        return {"waiting_bytes": waiting, "disk_limit_gb": deploy.disk_limit_gb, "keep_hours": deploy.keep_hours,
+                "connection": "proxy" if deploy.yt_proxy else "direct", "cookies_uploaded": uploaded,
+                "youtube": health.public()}
+
+    # ---- YouTube cookies sent from the browser (a server can't open a file picker on the admin's PC)
+    COOKIE_LINE = re.compile(r"^#?(?:HttpOnly_)?\.?[\w.-]*(?:youtube|google)\.com\t", re.I | re.M)
+
+    @app.post("/api/cookies")
+    async def upload_cookies(body: CookiesBody, request: Request):
+        require_admin(request)
+        text = body.text.replace("\r\n", "\n")
+        if not COOKIE_LINE.search(text):
+            raise PatchError("That doesn't look like a cookies.txt with YouTube cookies in it. Export it with a "
+                             "“Get cookies.txt” browser extension while on youtube.com.")
+        dst = DATA_DIR / "cookies.txt"
+        tmp = dst.with_suffix(".tmp")
+        tmp.write_text(text, encoding="utf-8")
+        with contextlib.suppress(OSError):
+            os.chmod(tmp, 0o600)
+        os.replace(tmp, dst)
+        return await put_settings({"cookies_file": str(dst)}, request)
+
+    @app.delete("/api/cookies")
+    async def remove_cookies(request: Request):
+        require_admin(request)
+        (DATA_DIR / "cookies.txt").unlink(missing_ok=True)
+        return await put_settings({"cookies_file": None}, request)
 
     @app.post("/api/engine/restart")
     async def restart_engine(request: Request):
@@ -547,7 +604,8 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         def first():
             return [("hello", {"list": w.lists.snapshot(), "settings": w.settings.get().model_dump(), "demo": demo,
                                "jobs": jobs.list_public(w.user), "history": history.list(w.user),
-                               "deliveries": jobs.pending_deliveries(w.user)})]
+                               "deliveries": jobs.pending_deliveries(w.user), "deploy": deploy.public(),
+                               "me": me_info(w.user), "youtube": health.public()})]
 
         return StreamingResponse(bus.stream(first, request.is_disconnected, user=w.user), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})

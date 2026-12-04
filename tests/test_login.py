@@ -230,7 +230,9 @@ def header_app():
     u = fresh_users()
     u.add("zain@example.com", "unused-password", admin=True)
     u.close()
-    return create_app(SECRET, 8080, demo=True, deploy=HEADER)
+    app = create_app(SECRET, 8080, demo=True, deploy=HEADER)
+    yield app
+    app.state.users.close()  # no lifespan ran (no `with TestClient`), so close the accounts file here
 
 
 def test_header_log_in_trusts_only_the_proxy(header_app):
@@ -245,3 +247,43 @@ def test_header_log_in_trusts_only_the_proxy(header_app):
     assert r.status_code == 200
     assert via_proxy.get("/api/me", headers={"Tailscale-User-Login": "Anna@Example.com"}).json()["id"] == "anna"
     assert via_proxy.post("/api/login", json={"name": "x", "password": "y"}, headers=me).status_code == 404
+
+
+# ---------------------------------------------------------------- C4: server screens' engine side
+
+COOKIES = "# Netscape HTTP Cookie File\n.youtube.com\tTRUE\t/\tTRUE\t1999999999\tPREF\tf6=40000000\n"
+
+
+def test_cookies_are_uploaded_by_the_admin_only(server):
+    log_in(server, "anna", "anna-password")
+    assert server.post("/api/cookies", json={"text": COOKIES}).status_code == 403
+    log_in(server, "zain", "admin-password")
+    r = server.post("/api/cookies", json={"text": "hello, not cookies"})
+    assert r.status_code == 400 and "cookies.txt" in r.json()["error"]
+    r = server.post("/api/cookies", json={"text": COOKIES.replace("\n", "\r\n")})
+    assert r.status_code == 200 and r.json()["cookies_file"].endswith("cookies.txt")
+    assert (DATA_DIR / "cookies.txt").read_text(encoding="utf-8") == COOKIES
+    assert server.get("/api/engine").json()["server"]["cookies_uploaded"]
+    assert server.delete("/api/cookies").json()["cookies_file"] is None
+    assert not (DATA_DIR / "cookies.txt").exists()
+
+
+def test_server_details_are_for_the_admin(server):
+    log_in(server, "zain", "admin-password")
+    info = server.get("/api/engine").json()["server"]
+    assert info["disk_limit_gb"] == 20 and info["keep_hours"] == 24 and info["connection"] == "direct"
+    assert info["youtube"] == {"blocked": False, "since": None}
+    log_in(server, "anna", "anna-password")
+    assert "server" not in server.get("/api/engine").json()
+
+
+def test_youtube_block_comes_and_goes(server):
+    health = server.app.state.health
+    health.failed("HTTP Error 404: Not Found")  # an ordinary failure isn't a block
+    assert health.public()["blocked"] is False
+    health.failed("Sign in to confirm you’re not a bot. Use --cookies-from-browser")
+    assert health.public()["blocked"] is True and health.public()["since"]
+    log_in(server, "zain", "admin-password")
+    assert server.get("/api/engine").json()["server"]["youtube"]["blocked"] is True
+    health.worked()
+    assert health.public() == {"blocked": False, "since": None}

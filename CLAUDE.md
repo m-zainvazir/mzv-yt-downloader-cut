@@ -46,4 +46,4 @@
 - `launcher.pyw` (desktop shortcut target), `scripts/` (icon, shortcut, `ui_smoke.py`), `tests/`.
 - Run tests: `.venv\Scripts\python.exe -m pytest` (set `MZV_E2E=1` to include the Chrome run).
 - `mockups/project/`: mockup sources. `App.dc.html` is the current combined board; `canvas.json` is the canvas layout; the three older option files are kept for reference.
-- Published mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr. To republish, use root `mockups`, file_path `mockups/project/canvas.json`, and files `["project/App.dc.html"]`.
+- Published mockup: https://claude.ai/artifact/Hb3KgvywnMFMEws3aA5Xsr (also holds the C4 server-screen rows `Server-*.dc.html`, built by `mockups/server_boards.py`). To republish, use root `mockups`, file_path `mockups/project/canvas.json`, and files `["project/App.dc.html"]`.

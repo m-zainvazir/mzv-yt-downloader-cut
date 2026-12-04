@@ -1,6 +1,7 @@
 // Shared pieces used by both layouts: header, links box, list-header bits, thumbnails, toast.
 import { computed } from '../../vendor/vue.esm-browser.prod.js';
 import { Icon } from './icon.js';
+import { AccountMenu } from './server.js';
 import { state, view, setSetting, fetchLinks, pasteFromClipboard, removeLink, loadMore, setOwnFolder, drawerStartTab } from '../store.js';
 import { splitLinks, LINK_LABEL } from '../links.js';
 import { shortDur } from '../format.js';
@@ -13,7 +14,7 @@ export const PALETTES = [
 ];
 
 export const AppHeader = {
-  components: { Icon },
+  components: { Icon, AccountMenu },
   setup() {
     const busy = computed(() => state.jobs.filter((j) => j.status === 'queued' || j.status === 'active').length);
     const isLight = computed(() => view.theme.value === 'light');
@@ -47,6 +48,7 @@ export const AppHeader = {
       <button class="btn" @click="openDrawer"><Icon name="download"/><span>Downloads</span><span v-if="busy" class="count">{{ busy }}</span></button>
       <button class="icon-btn" @click="toggleTheme" :aria-label="'Switch to ' + (isLight ? 'dark' : 'light') + ' theme'"><Icon :name="isLight ? 'moon' : 'sun'"/></button>
       <button class="icon-btn" @click="openSettings" aria-label="Settings"><Icon name="gear"/></button>
+      <AccountMenu/>
     </div>
   </div>
 </header>`,
@@ -188,8 +190,11 @@ export const Thumb = {
 };
 
 export const Toast = {
-  setup() { return { state }; },
-  template: `<div v-if="state.ui.toast" class="toast" :class="{error: state.ui.toast.level==='error'}" role="status">{{ state.ui.toast.text }}</div>`,
+  setup() {
+    const act = () => { const a = state.ui.toast && state.ui.toast.action; state.ui.toast = null; if (a) a.run(); };
+    return { state, act };
+  },
+  template: `<div v-if="state.ui.toast" class="toast" :class="{error: state.ui.toast.level==='error'}" role="status">{{ state.ui.toast.text }}<button v-if="state.ui.toast.action" class="toast-act" @click="act">{{ state.ui.toast.action.label }}</button></div>`,
 };
 
 export const Banner = {

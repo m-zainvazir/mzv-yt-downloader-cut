@@ -111,7 +111,7 @@ class Deploy:
 
     def public(self) -> dict:
         """What the front end may know, so it can show the right controls."""
-        return {"profile": self.profile, "auth": self.auth, "delivery": self.delivery,
+        return {"profile": self.profile, "auth": self.auth, "delivery": self.delivery, "keep_hours": self.keep_hours,
                 "features": {"pickers": self.desktop, "open_folder": self.desktop and self.delivery == "folder",
                              "fonts": self.desktop, "browsers": self.desktop, "notify": self.desktop}}
 

@@ -89,6 +89,9 @@ class JobManager:
         self._batches: dict[str, dict] = {}  # user -> {"size", "failed", "gen" (bumps each time a batch finishes)}
         self._users: set[str] = set()  # everyone who has had a job, so an emptied list still reaches them
         self.on_batch_done: Callable[[dict], None] | None = None
+        self.youtube: Any = None  # YouTubeHealth: told when YouTube refuses or serves a download
+        self.keep_hours = 24.0  # browser delivery: finished files wait this long on the server
+        self.hide_paths = False  # on a server, job details carry file names, not the server's folders
 
     # ---- lifecycle
     def start(self) -> None:
@@ -110,7 +113,7 @@ class JobManager:
     def _clean_outbox(self) -> None:
         if not OUTBOX.is_dir():
             return
-        cutoff = time.time() - 24 * 3600
+        cutoff = time.time() - self.keep_hours * 3600
         for d in OUTBOX.iterdir():
             try:
                 if d.stat().st_mtime < cutoff:
@@ -119,10 +122,19 @@ class JobManager:
                 pass
 
     # ---- reading
-    @staticmethod
-    def public(job: dict) -> dict:
-        return {k: job[k] for k in ("id", "item_id", "kind", "title", "thumbnail", "desc", "status", "stage", "progress",
-                                    "speed", "eta", "error", "files", "dest_dir", "created", "finished")}
+    def public(self, job: dict) -> dict:
+        out = {k: job[k] for k in ("id", "item_id", "kind", "title", "thumbnail", "desc", "status", "stage", "progress",
+                                   "speed", "eta", "error", "files", "dest_dir", "created", "finished")}
+        if job.get("via_chrome"):
+            # Files handed to the browser: whether they still wait for a tab to take them, when they're deleted,
+            # and on a server only their names (the server's folders are nobody's business).
+            if self.hide_paths:
+                out["files"] = [Path(f).name for f in job["files"]]
+                out["dest_dir"] = ""
+            out["via_browser"] = True
+            out["waiting"] = job["id"] in self._deliveries
+            out["expires"] = job["finished"] + self.keep_hours * 3600 if job["finished"] else None
+        return out
 
     def list_public(self, user: str | None = None) -> list[dict]:
         """user=None: everyone's jobs (engine-wide checks); otherwise only that person's."""
@@ -366,6 +378,8 @@ class JobManager:
                     self._deliveries[job["id"]] = delivery
                 job.update(status="done", stage="", progress=100.0, finished=time.time())
             self._record(job)
+            if self.youtube:
+                self.youtube.worked()
             if delivery:
                 self._bus.publish("deliver", {"job_id": job["id"], "files": delivery}, user=job["user"])
         except AlreadySaved:
@@ -383,6 +397,8 @@ class JobManager:
                     batch["failed"] += 1
                     job["failed_gen"] = batch["gen"]
                 from_ytdlp = type(exc).__module__.startswith("yt_dlp")
+                if self.youtube:
+                    self.youtube.failed(str(exc))
                 job.update(status="failed", stage="", error=friendly_error(str(exc)) if from_ytdlp else (str(exc)[:300] or type(exc).__name__),
                            finished=time.time())
         finally:

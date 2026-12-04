@@ -1,6 +1,6 @@
 """Log-in helpers for the server (PLAN §18, C3): the visitor's real address and the log-in pages.
 
-The log-in page here is deliberately plain and temporary; the designed one comes with the C4 mockups.
+The log-in page follows the C4 mockup (option A): a small card with the app's own look.
 """
 from __future__ import annotations
 
@@ -36,43 +36,77 @@ def header_login(request: Request, deploy: Deploy) -> str | None:
     return value or None
 
 
-_STYLE = """body{font-family:Inter,system-ui,'Segoe UI',sans-serif;background:#f4f5f7;color:#15171c;display:grid;
-place-items:center;min-height:100vh;margin:0}main{width:min(340px,90vw);padding:28px;background:#fff;border-radius:14px;
-box-shadow:0 8px 30px rgba(20,20,40,.08)}h1{font-size:19px;margin:0 0 18px}label{display:block;font-size:13px;margin:12px 0 4px}
-input{width:100%;box-sizing:border-box;padding:9px 11px;border:1px solid #cfd2da;border-radius:8px;font:inherit}
-button{margin-top:18px;width:100%;padding:10px;border:0;border-radius:8px;background:#6d4fe0;color:#fff;font:inherit;
-font-weight:600;cursor:pointer}button:disabled{opacity:.6}#msg{color:#c62828;font-size:13px;min-height:18px;margin-top:12px}
-p{font-size:14px;line-height:1.5}@media (prefers-color-scheme:dark){body{background:#0b0c10;color:#ecedf1}
-main{background:#16181f}input{background:#0f1116;color:#ecedf1;border-color:#2c2f3a}}"""
-
-LOGIN_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Log in · {name}</title>
+# The pages share the app's own stylesheet; the look (light/dark, colour) is the one this browser used last.
+_HEAD = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{title}</title>
 <meta name="viewport" content="width=device-width,initial-scale=1"><link rel="icon" href="/static/favicon.png">
-<style>{style}</style></head><body><main><h1>{name}</h1>
-<form id="f"><label for="n">Username</label><input id="n" name="name" autocomplete="username" autofocus required>
-<label for="p">Password</label><input id="p" name="password" type="password" autocomplete="current-password" required>
-<button id="b">Log in</button><div id="msg" role="alert"></div></form></main>
+<link rel="stylesheet" href="/static/styles/app.css"></head><body style="margin:0">
+<div class="app" id="root" data-palette="violet">
 <script>
-document.getElementById('f').addEventListener('submit', async (e) => {{
+(() => {{
+  const r = document.getElementById('root');
+  let look = {{}};
+  try {{ look = JSON.parse(localStorage.getItem('mzv.look') || '{{}}') || {{}}; }} catch {{ /* private window */ }}
+  r.dataset.palette = look.palette || 'violet';
+  r.dataset.theme = look.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+  document.documentElement.style.colorScheme = r.dataset.theme;
+}})();
+</script>
+<main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:40px 16px">
+<div class="card" style="width:100%;max-width:380px;padding:28px;display:flex;flex-direction:column;gap:14px;box-shadow:var(--shadow-lg)">
+<div style="display:flex;align-items:center;gap:10px"><span class="monogram" aria-hidden="true">MZV</span>
+<span style="font-weight:700;font-size:1.143rem">{name}</span></div>"""
+
+LOGIN_PAGE = _HEAD + """
+<form id="f" style="display:flex;flex-direction:column;gap:14px" novalidate>
+  <div style="display:flex;flex-direction:column;gap:2px"><h1 style="margin:0;font-size:1.43rem;font-weight:700">Log in</h1>
+    <span class="note">Use the name and password you were given.</span></div>
+  <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="n">Username</label>
+    <input id="n" name="name" class="field" autocomplete="username" autocapitalize="none" spellcheck="false" autofocus required
+      style="height:44px;font-size:16px"></div>
+  <div style="display:flex;flex-direction:column;gap:6px"><label class="lbl" for="p">Password</label>
+    <div style="position:relative"><input id="p" name="password" type="password" class="field" autocomplete="current-password" required
+      style="height:44px;width:100%;font-size:16px;padding-right:64px">
+    <button type="button" id="show" class="link" style="position:absolute;right:12px;top:12px;text-decoration:none"
+      aria-controls="p" aria-pressed="false">Show</button></div></div>
+  <div id="msg" class="err" role="alert" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+    stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>
+    <span id="msgtext"></span></div>
+  <button id="b" class="btn btn-primary lg" style="width:100%">Log in</button>
+  <span class="note">No account? Ask the person who runs this server to add you.</span>
+</form>
+</div></main></div>
+<script>
+const f = document.getElementById('f'), b = document.getElementById('b'), msg = document.getElementById('msg');
+const n = document.getElementById('n'), p = document.getElementById('p'), show = document.getElementById('show');
+function say(text) {{ document.getElementById('msgtext').textContent = text; msg.hidden = !text; }}
+show.addEventListener('click', () => {{
+  const on = p.type === 'password';
+  p.type = on ? 'text' : 'password';
+  show.textContent = on ? 'Hide' : 'Show';
+  show.setAttribute('aria-pressed', String(on));
+}});
+f.addEventListener('submit', async (e) => {{
   e.preventDefault();
-  const b = document.getElementById('b'), msg = document.getElementById('msg');
-  b.disabled = true; msg.textContent = '';
+  if (!n.value.trim() || !p.value) {{ say('Type your username and password.'); return; }}
+  b.disabled = true; say('');
   try {{
     const r = await fetch('/api/login', {{method: 'POST', headers: {{'Content-Type': 'application/json'}},
-      body: JSON.stringify({{name: document.getElementById('n').value, password: document.getElementById('p').value}})}});
+      body: JSON.stringify({{name: n.value, password: p.value}})}});
     if (r.ok) {{ location.replace('/'); return; }}
-    msg.textContent = ((await r.json().catch(() => null)) || {{}}).error || 'Something went wrong. Try again.';
-  }} catch {{ msg.textContent = 'The server isn\\u2019t answering. Try again in a moment.'; }}
+    say(((await r.json().catch(() => null)) || {{}}).error || 'Something went wrong. Try again.');
+    if (r.status === 401) {{ p.value = ''; p.focus(); }}
+  }} catch {{ say('The server isn’t answering. Try again in a moment.'); }}
   b.disabled = false;
 }});
 </script></body></html>"""
 
-NOT_ON_LIST_PAGE = """<!doctype html><html lang="en"><head><meta charset="utf-8"><title>{name}</title>
-<meta name="viewport" content="width=device-width,initial-scale=1"><style>{style}</style></head>
-<body><main><h1>{name}</h1><p>{text}</p></main></body></html>"""
+NOT_ON_LIST_PAGE = _HEAD + """
+<p style="margin:0;font-size:1rem;line-height:1.5">{text}</p>
+</div></main></div></body></html>"""
 
 
 def login_page() -> str:
-    return LOGIN_PAGE.format(name=escape(APP_NAME), style=_STYLE)
+    return LOGIN_PAGE.format(name=escape(APP_NAME), title=f"Log in · {escape(APP_NAME)}")
 
 
 def not_on_list_page(login: str | None) -> str:
@@ -80,4 +114,4 @@ def not_on_list_page(login: str | None) -> str:
         text = f"You're signed in as <b>{escape(login)}</b>, but that account isn't on this app's list. Ask the admin to add it."
     else:
         text = "This app is only reachable through its secure link (Tailscale or Cloudflare). Open it from there."
-    return NOT_ON_LIST_PAGE.format(name=escape(APP_NAME), style=_STYLE, text=text)
+    return NOT_ON_LIST_PAGE.format(name=escape(APP_NAME), title=escape(APP_NAME), text=text)

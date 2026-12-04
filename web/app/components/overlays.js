@@ -3,7 +3,7 @@ import { computed, nextTick, ref, watch } from '../../vendor/vue.esm-browser.pro
 import { Icon } from './icon.js';
 import { QualityPanel, SubsPanel, TrimPanel } from './panels.js';
 import { PALETTES, Thumb } from './shell.js';
-import { state, view, closePop, setSetting, toast, cancelJob } from '../store.js';
+import { state, view, closePop, setSetting, toast, cancelJob, saveJob, saveAllWaiting } from '../store.js';
 import { api } from '../api.js';
 import { fileBase, fmtSize } from '../format.js';
 
@@ -65,12 +65,24 @@ export const DownloadsDrawer = {
     const busy = computed(() => state.jobs.filter((j) => j.status === 'queued' || j.status === 'active'));
     const failed = computed(() => state.jobs.filter((j) => j.status === 'failed'));
     const isHist = computed(() => state.ui.drawerTab === 'hist');
+    // Server (C4, option A): finished files that still wait on the server, with Save / Save again.
+    const server = view.server;
+    const ready = computed(() => (server.value ? state.jobs.filter((j) => j.via_browser && j.status === 'done'
+      && (!j.expires || j.expires * 1000 > state.ui.now)) : []));
+    const waiting = computed(() => ready.value.filter((j) => j.waiting));
+    const keepHours = computed(() => (state.deploy && state.deploy.keep_hours) || 24);
+    const readyText = (j) => {
+      if (!j.waiting) return 'Saved by this browser';
+      const h = j.expires ? Math.max(1, Math.ceil((j.expires * 1000 - state.ui.now) / 3.6e6)) : keepHours.value;
+      return `Waiting for you · deleted in ${h} h`;
+    };
     const hist = computed(() => {
       const q = state.ui.histQuery.trim().toLowerCase();
       return state.history.filter((h) => !q || (h.title || '').toLowerCase().includes(q));
     });
     const line = (j) => {
       if (j.status === 'queued') return 'Waiting for a free slot';
+      if (j.status === 'failed' && view.server.value && /not a bot/i.test(j.error || '')) return 'Blocked by YouTube. See the message above the list.';
       if (j.status === 'failed') return j.error || 'Failed';
       if (j.status === 'active' && j.stage && j.stage !== 'Downloading') return j.stage + '…';
       const parts = [`${Math.round(j.progress || 0)}%`];
@@ -80,7 +92,7 @@ export const DownloadsDrawer = {
     };
     async function call(path, opts) { try { await api(path, opts); } catch (e) { toast(e.message, 'error'); } }
     return {
-      state, busy, failed, isHist, hist, line, fmtSize,
+      state, busy, failed, isHist, hist, line, fmtSize, server, ready, waiting, keepHours, readyText, saveJob, saveAllWaiting,
       close: () => { state.ui.drawerOpen = false; },
       cancel: (j) => cancelJob(j.id),
       dismiss: (j) => call(`/jobs/${encodeURIComponent(j.id)}`, { method: 'DELETE' }),
@@ -99,14 +111,17 @@ export const DownloadsDrawer = {
       <div class="srow"><span style="font-weight:700;font-size:1.143rem">Downloads</span>
         <button class="icon-btn sm" @click="close" aria-label="Close downloads"><Icon name="x" :size="14" sw="2.4"/></button></div>
       <div class="segbar" style="grid-template-columns:repeat(2,minmax(0,1fr))">
-        <button class="seg" :class="{on: !isHist}" @click="state.ui.drawerTab='active'">In progress ({{ busy.length + failed.length }})</button>
+        <button class="seg" :class="{on: !isHist}" @click="state.ui.drawerTab='active'">In progress ({{ busy.length + failed.length + ready.length }})</button>
         <button class="seg" :class="{on: isHist}" @click="state.ui.drawerTab='hist'">History ({{ state.history.length }})</button>
       </div>
       <input v-if="isHist" class="field" v-model="state.ui.histQuery" placeholder="Search past downloads" aria-label="Search past downloads">
     </div>
     <div style="flex:1;overflow-y:auto;padding:12px 16px;display:flex;flex-direction:column;gap:8px">
       <template v-if="!isHist">
-        <div v-if="!busy.length && !failed.length" class="note" style="padding:24px;text-align:center">Nothing is downloading right now.</div>
+        <div v-if="waiting.length" class="box" style="display:flex;align-items:center;gap:10px;background:var(--accent-soft)">
+          <span style="flex:1;font-size:.929rem;color:var(--accent-text);font-weight:600">{{ waiting.length }} {{ waiting.length === 1 ? 'file' : 'files' }} finished while this tab was closed.</span>
+          <button class="btn sm btn-primary" @click="saveAllWaiting">Save {{ waiting.length === 1 ? 'it' : 'them' }}</button></div>
+        <div v-if="!busy.length && !failed.length && !ready.length" class="note" style="padding:24px;text-align:center">Nothing is downloading right now.</div>
         <div v-for="j in busy.concat(failed)" :key="j.id" style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px">
           <Thumb :item="{id: j.item_id, thumbnail: j.thumbnail}" :w="64" :h="36"/>
           <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
@@ -120,6 +135,17 @@ export const DownloadsDrawer = {
             <button class="btn sm" @click="retry(j)" :aria-label="'Try ' + j.title + ' again'">Try again</button>
             <button class="btn sm" @click="dismiss(j)">Dismiss</button></span>
         </div>
+        <div v-for="j in ready" :key="j.id" style="display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border:1px solid var(--border);border-radius:10px">
+          <Thumb :item="{id: j.item_id, thumbnail: j.thumbnail}" :w="64" :h="36"/>
+          <div style="min-width:0;display:flex;flex-direction:column;gap:3px">
+            <div class="ellipsis" style="font-size:.929rem;font-weight:600">{{ j.title }}</div>
+            <div class="note" style="font-size:.821rem">{{ j.desc }}</div>
+            <span class="tag" :class="j.waiting ? 'warn' : 'ok'" style="align-self:flex-start">{{ readyText(j) }}</span>
+          </div>
+          <span style="display:flex;gap:4px">
+            <button class="btn sm" @click="saveJob(j)">{{ j.waiting ? 'Save' : 'Save again' }}</button>
+            <button class="icon-btn sm" @click="dismiss(j)" :aria-label="'Remove ' + j.title + ' from this list'" title="Remove from this list"><Icon name="x" :size="12" sw="2.4"/></button></span>
+        </div>
       </template>
       <template v-else>
         <div v-if="!hist.length" class="note" style="padding:24px;text-align:center">{{ state.history.length ? 'No downloads match.' : 'Nothing downloaded yet.' }}</div>
@@ -131,7 +157,7 @@ export const DownloadsDrawer = {
             <div class="note mono" style="font-size:.786rem">{{ h.when }}</div>
           </div>
           <div style="display:flex;gap:4px">
-            <button class="icon-btn sm" @click="openFolder(h)" :aria-label="'Show ' + h.title + ' in its folder'" title="Show in folder"><Icon name="folder" :size="14"/></button>
+            <button v-if="!server" class="icon-btn sm" @click="openFolder(h)" :aria-label="'Show ' + h.title + ' in its folder'" title="Show in folder"><Icon name="folder" :size="14"/></button>
             <button class="btn sm" @click="again(h)">Again</button>
             <button class="icon-btn sm" @click="remove(h)" :aria-label="'Remove ' + h.title + ' from history'"><Icon name="trash" :size="14"/></button>
           </div>
@@ -139,7 +165,7 @@ export const DownloadsDrawer = {
       </template>
     </div>
     <div class="srow" style="padding:12px 16px;border-top:1px solid var(--border)">
-      <span class="note">History is kept on this PC until you clear it.</span>
+      <span class="note">{{ server ? 'Finished files stay on the server for ' + keepHours + ' hours, then they’re deleted.' : 'History is kept on this PC until you clear it.' }}</span>
       <button class="btn sm" @click="clearAll" :disabled="!state.history.length">Clear history</button>
     </div>
   </aside>

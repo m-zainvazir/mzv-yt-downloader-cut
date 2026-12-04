@@ -131,8 +131,12 @@ def test_server_downloads_go_to_the_browser_whatever_settings_say(server):
             break
         time.sleep(0.1)
     assert job["status"] == "done", job["error"]
-    assert "outbox" in job["dest_dir"] and "never-used" not in job["dest_dir"]
+    assert job["via_browser"] and job["waiting"] and job["expires"] > time.time() + 23 * 3600
+    assert job["dest_dir"] == "" and all("/" not in f and "\\" not in f for f in job["files"])  # no server paths
+    assert (app_jobs := server.app.state.jobs) and "outbox" in app_jobs._jobs[job_id]["dest_dir"]
     files = server.post(f"/api/deliveries/{job_id}/claim").json()["files"]
+    (job,) = [j for j in server.get("/api/jobs").json()["jobs"] if j["id"] == job_id]
+    assert not job["waiting"]  # handed to a tab
     got = server.get(files[0]["url"])
     assert got.status_code == 200 and "attachment" in got.headers["content-disposition"]
 

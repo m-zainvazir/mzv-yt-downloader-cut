@@ -17,6 +17,9 @@ export const state = reactive({
   everConnected: false,
   demo: false,
   engine: null,
+  deploy: null, // how the engine runs (desktop or server) and what it can show (PLAN §18)
+  me: null, // who is logged in: {id, name, admin, auth}
+  youtube: { blocked: false, since: null }, // YouTube refusing the engine right now (server banner)
   settings: null,
   list: { gen: 0, title: '', resolving: false, own_folder: false, sources: [], counts: { total: 0, checked: 0, unavailable: 0 } },
   items: {},
@@ -27,6 +30,7 @@ export const state = reactive({
     drawerOpen: false, drawerTab: 'active', histQuery: '', settingsOpen: false,
     defaults: { kind: 'mp3', q: '128', lang: 'keep', put: false, art: true },
     fetching: false, toast: null, systemDark: darkQuery.matches,
+    settingsTab: 'me', pwOpen: false, now: Date.now(),
   },
   jobs: [],
   history: [],
@@ -55,16 +59,17 @@ export const view = {
   layout: computed(() => (state.settings ? state.settings.layout : 'table')),
   focusItem: computed(() => (state.ui.focus && state.items[state.ui.focus]) || null),
   isPlaylistList: computed(() => state.list.sources.some((s) => s.kind === 'playlist' || s.kind === 'channel')),
+  server: computed(() => !!state.deploy && state.deploy.profile === 'server'),
   moreSource: computed(() => state.list.sources.find((s) => s.kind === 'channel' && (s.has_more || s.loading) && s.shown > 0) || null),
 };
 
 // ---------------------------------------------------------------- toasts
 
 let toastTimer = null;
-export function toast(text, level = 'info') {
-  state.ui.toast = { text, level };
+export function toast(text, level = 'info', action = null) {
+  state.ui.toast = { text, level, action };
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { state.ui.toast = null; }, level === 'error' ? 8000 : 4500);
+  toastTimer = setTimeout(() => { state.ui.toast = null; }, level === 'error' || action ? 8000 : 4500);
 }
 
 // ---------------------------------------------------------------- live updates
@@ -101,19 +106,32 @@ function mergeItem(it) {
 export function connect() {
   return connectEvents({
     hello(d) {
+      const first = !state.everConnected;
       state.demo = d.demo;
       state.settings = d.settings;
       state.jobs = d.jobs || [];
       state.history = d.history || [];
       applySnapshot(d.list);
+      state.deploy = d.deploy || null;
+      state.me = d.me || null;
+      state.youtube = d.youtube || { blocked: false, since: null };
       state.connected = true;
       state.everConnected = true;
-      for (const del of d.deliveries || []) deliver(del);
+      // On the desktop (A · Through Chrome) waiting files go to Chrome at once. On a server they wait in
+      // Downloads with a Save button: someone coming back may be on another device (C4 mockup, option A).
+      if (!view.server.value) for (const del of d.deliveries || []) deliver(del);
+      else if (first && (d.deliveries || []).length) {
+        const n = d.deliveries.length;
+        toast(`${n} ${n === 1 ? 'file' : 'files'} finished while this tab was closed.`, 'info',
+          { label: 'Open Downloads', run: () => { state.ui.drawerOpen = true; state.ui.drawerTab = 'active'; } });
+      }
     },
     deliver(d) { deliver(d); },
     batch_done(d) {
+      if (view.server.value) { serverBatchDone(d); return; }
       toast(d.failed ? `Downloads finished, ${d.failed} failed. See Downloads for details.` : 'All downloads finished. Windows also shows a notification, even if this tab is closed.', d.failed ? 'error' : 'info');
     },
+    youtube(d) { state.youtube = d; },
     list(d) {
       state.ui.sel = {};
       state.ui.lastSel = null;
@@ -151,6 +169,20 @@ export function connect() {
 async function deliver(d) {
   let files;
   try { files = (await api(`/deliveries/${encodeURIComponent(d.job_id)}/claim`, { method: 'POST' })).files; } catch { return; }
+  await handOver(files);
+}
+
+/** Server: a finished file in Downloads. Waiting ones are claimed first; saved ones can be saved again. */
+export async function saveJob(job) {
+  if (job.waiting) { await deliver({ job_id: job.id }); return; }
+  await handOver((job.files || []).map((name, i) => ({ url: `/api/files/${encodeURIComponent(job.id)}/${i}`, name })));
+}
+
+export async function saveAllWaiting() {
+  for (const j of state.jobs.filter((x) => x.waiting)) await saveJob(j);
+}
+
+async function handOver(files) {
   for (const f of files) {
     const a = document.createElement('a');
     a.href = f.url;
@@ -161,6 +193,49 @@ async function deliver(d) {
     await new Promise((r) => setTimeout(r, 400));
   }
 }
+
+// ---------------------------------------------------------------- server: notifications, account
+
+const notifyOk = () => typeof Notification !== 'undefined' && Notification.permission === 'granted';
+export const notifyOn = computed(() => !!(state.settings && state.settings.notify) && state.ui.notifyPerm === 'granted');
+state.ui.notifyPerm = typeof Notification === 'undefined' ? 'unsupported' : Notification.permission;
+
+function serverBatchDone(d) {
+  const text = d.failed ? `Downloads finished, ${d.failed} failed. See Downloads for details.` : 'All downloads finished.';
+  if (notifyOn.value && notifyOk() && document.visibilityState !== 'visible') {
+    try { new Notification('MZV YT Downloader', { body: d.text || text, icon: '/static/favicon.png' }); } catch { /* not allowed here */ }
+  }
+  const ask = !notifyOn.value && state.ui.notifyPerm !== 'unsupported' && state.ui.notifyPerm !== 'denied';
+  toast(text, d.failed ? 'error' : 'info', ask ? { label: 'Notify me next time', run: () => setNotify(true) } : null);
+}
+
+/** Browser notification when a batch finishes (replaces the Windows one on a server). */
+export async function setNotify(on) {
+  if (!on) { setSetting({ notify: false }); return; }
+  if (state.ui.notifyPerm === 'unsupported') { toast('This browser can’t show notifications.', 'error'); return; }
+  let perm = Notification.permission;
+  if (perm === 'default') { try { perm = await Notification.requestPermission(); } catch { perm = 'denied'; } }
+  state.ui.notifyPerm = perm;
+  if (perm !== 'granted') {
+    toast('Your browser blocks notifications for this site. Allow them in the site settings (the icon left of the address), then try again.', 'error');
+    return;
+  }
+  await setSetting({ notify: true });
+  toast('You’ll get a notification when downloads finish, while this tab is open.');
+}
+
+export async function logOut() {
+  try { await api('/logout', { method: 'POST' }); } catch { /* the session may already be gone */ }
+  location.replace('/login');
+}
+
+export function openSettings(tab = 'me') {
+  state.ui.settingsTab = tab;
+  state.ui.settingsOpen = true;
+  state.ui.pop = null;
+}
+
+setInterval(() => { state.ui.now = Date.now(); }, 60000);
 
 export async function reloadList() {
   try { applySnapshot(await api('/list')); } catch (e) { toast(e.message, 'error'); }

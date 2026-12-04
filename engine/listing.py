@@ -195,6 +195,7 @@ class ListManager:
         self._queue: queue.Queue = queue.Queue()
         self._threads: list[threading.Thread] = []
         self._save_timer: threading.Timer | None = None
+        self.youtube: Any = None  # YouTubeHealth: told when YouTube refuses or answers
         self._gen = 0
         self._items: dict[str, dict] = {}
         self._order: list[str] = []
@@ -361,12 +362,16 @@ class ListManager:
                     batch = []
             if batch:
                 self._add_entries(gen, batch, src)
+            if self.youtube:
+                self.youtube.worked()
             with self._lock:
                 src["shown"] = start + got
                 total = src.get("total")
                 src["has_more"] = kind == "channel" and count is not None and got >= count and (total is None or src["shown"] < total)
         except Exception as exc:
             log.warning("Listing %s failed: %s", url, exc)
+            if self.youtube:
+                self.youtube.failed(str(exc))
             with self._lock:
                 src["error"] = friendly_error(str(exc))
                 self._bus.publish("notice", {"level": "error", "text": src["error"]})
@@ -495,6 +500,8 @@ class ListManager:
                             self._boards[vid] = details["storyboard"]
                     else:
                         item["status"], item["reason"] = "unavailable", friendly_error(error or "")
+                        if self.youtube:
+                            self.youtube.failed(error or "")
                     self._pub_items([vid])
                     self._pub_meta()
             self._schedule_save()
