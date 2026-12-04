@@ -1,0 +1,112 @@
+# MZV YT Downloader on a server (PLAN §18). Step-by-step guide: README.md in this folder.
+#
+#   cp .env.example .env     # then fill it in (it holds your secrets; never commit it)
+#   docker compose up -d --build
+#
+# Which optional parts run is set by COMPOSE_PROFILES in .env:
+#   caddy     HTTPS on ports 80/443 with a free certificate (the normal set-up)
+#   duckdns   keeps your DuckDNS name pointing at this server
+#   warp      Cloudflare WARP as a proxy for YouTube traffic (then set MZV_YT_PROXY=socks5://warp:1080)
+#   tunnel    a Cloudflare Tunnel instead of Caddy (no open ports; set CLOUDFLARE_TUNNEL_TOKEN)
+
+name: mzv
+
+x-logs: &logs
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: mzv-yt-downloader:local
+    restart: unless-stopped # "Restart" and updates just stop the app; Docker starts it again
+    <<: *logs
+    environment: # only these reach the app (the DuckDNS and tunnel tokens don't)
+      MZV_PUBLIC_URL: https://${MZV_DOMAIN:?Set MZV_DOMAIN in .env}
+      MZV_AUTH: ${MZV_AUTH:-accounts}
+      MZV_AUTH_HEADER: ${MZV_AUTH_HEADER:-}
+      MZV_TRUSTED_PROXIES: ${MZV_TRUSTED_PROXIES:-}
+      MZV_ALLOWED_HOSTS: ${MZV_ALLOWED_HOSTS:-}
+      MZV_YT_PROXY: ${MZV_YT_PROXY:-}
+      MZV_POT_URL: ${MZV_POT_URL-http://bgutil:4416}
+      MZV_KEEP_HOURS: ${MZV_KEEP_HOURS:-24}
+      MZV_DISK_LIMIT_GB: ${MZV_DISK_LIMIT_GB:-20}
+    volumes:
+      - data:/data
+    expose: ["8080"]
+    depends_on: [bgutil]
+
+  bgutil: # the PO-token helper; keep its version the same as the plugin in requirements.txt
+    image: brainicism/bgutil-ytdlp-pot-provider:2.0.2
+    restart: unless-stopped
+    init: true
+    <<: *logs
+
+  caddy:
+    image: caddy:2.11
+    profiles: [caddy]
+    restart: unless-stopped
+    <<: *logs
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    environment:
+      MZV_DOMAIN: ${MZV_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      app: { condition: service_healthy }
+
+  duckdns:
+    image: curlimages/curl:8.23.0
+    profiles: [duckdns]
+    restart: unless-stopped
+    <<: *logs
+    environment:
+      MZV_DOMAIN: ${MZV_DOMAIN}
+      DUCKDNS_TOKEN: ${DUCKDNS_TOKEN:-}
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - |
+        name="$${MZV_DOMAIN%.duckdns.org}"
+        while true; do
+          answer=$$(curl -fsS --max-time 30 "https://www.duckdns.org/update?domains=$${name}&token=$${DUCKDNS_TOKEN}" || echo "no answer")
+          echo "$$(date -u +%FT%TZ) DuckDNS update for $${name}: $${answer}"
+          sleep 300
+        done
+
+  warp:
+    image: caomingjun/warp:2026.9.3927.0-2.12.0
+    profiles: [warp]
+    restart: unless-stopped
+    <<: *logs
+    device_cgroup_rules: ["c 10:200 rwm"]
+    environment: [WARP_SLEEP=2]
+    cap_add: [MKNOD, AUDIT_WRITE, NET_ADMIN]
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+      - net.ipv4.conf.all.src_valid_mark=1
+    volumes:
+      - warp:/var/lib/cloudflare-warp
+
+  cloudflared:
+    image: cloudflare/cloudflared:2026.12.0
+    profiles: [tunnel]
+    restart: unless-stopped
+    <<: *logs
+    command: tunnel --no-autoupdate run
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on: [app]
+
+volumes:
+  data:
+  caddy_data:
+  caddy_config:
+  warp:

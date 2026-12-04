@@ -483,6 +483,11 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
         return {"code": code}
 
     # ---- engine
+    @app.get("/healthz")
+    async def healthz():
+        """Docker's health check (no log-in needed, says nothing about the server)."""
+        return PlainTextResponse("ok")
+
     @app.get("/api/ping")
     async def ping():
         return {"app": APP_NAME, "pid": os.getpid()}
@@ -496,7 +501,7 @@ def create_app(secret: str, port: int, *, demo: bool | None = None, workers: int
             node = tools.find_node()
             return {"app": APP_NAME, "demo": demo, "yt_dlp": tools.ytdlp_version(), "ffmpeg": tools.ffmpeg_version(ff),
                     "ffmpeg_dir": str(ff) if ff else None, "node": tools.node_version(node), "data_dir": str(DATA_DIR),
-                    "deploy": deploy.public()}
+                    "js": tools.js_runtime_label(), "deploy": deploy.public()}
 
         info = await asyncio.to_thread(gather)
         if not admin:  # folders on the server are the admin's business

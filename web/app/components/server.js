@@ -403,7 +403,7 @@ export const ServerSettings = {
           <span style="display:flex;flex-direction:column"><span style="font-weight:600;font-size:.929rem">Update the engine automatically</span><span class="note">Gets the newest yt-dlp each time the engine starts.</span></span>
           <span style="display:flex;align-items:center;gap:10px"><button class="btn sm" @click="updateNow">Update now</button>
             <button class="switch" :class="{on: s.auto_update}" role="switch" :aria-checked="s.auto_update" aria-label="Update the engine automatically" @click="setSetting({auto_update: !s.auto_update})"><span class="knob"></span></button></span></div>
-        <div v-if="engine" class="note mono" style="font-size:.786rem">yt-dlp {{ engine.yt_dlp }} · FFmpeg {{ engine.ffmpeg || 'not found' }} · JavaScript runtime {{ engine.node || 'not found' }}<span v-if="srv && srv.yt_dlp_saved && srv.yt_dlp_saved !== engine.yt_dlp"> · yt-dlp {{ srv.yt_dlp_saved }} is saved and used after the next restart</span></div>
+        <div v-if="engine" class="note mono" style="font-size:.786rem">yt-dlp {{ engine.yt_dlp }} · FFmpeg {{ engine.ffmpeg || 'not found' }} · {{ engine.js || 'JavaScript runtime not found' }}<span v-if="srv && srv.yt_dlp_saved && srv.yt_dlp_saved !== engine.yt_dlp"> · yt-dlp {{ srv.yt_dlp_saved }} is saved and used after the next restart</span></div>
 
         <div class="srow">
           <span style="display:flex;flex-direction:column;min-width:0"><span style="font-weight:600;font-size:.929rem">YouTube cookies (optional)</span>

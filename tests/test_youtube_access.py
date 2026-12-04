@@ -15,6 +15,8 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import pytest
 from fastapi.testclient import TestClient
 
+from importlib.metadata import PackageNotFoundError, version
+
 from engine import pylib, updater
 from engine.config import COOKIE_NAME
 from engine.deploy import Deploy, DeployError, load
@@ -22,6 +24,11 @@ from engine.health import YouTubeHealth
 from engine.server import create_app, make_backend
 from engine.settings import SettingsStore
 from engine.youtube import SERVER_BLOCKED, block_reason, friendly_error
+
+try:
+    PLUGIN = version(updater.POT_PLUGIN)  # only installed in the server image
+except PackageNotFoundError:
+    PLUGIN = None
 
 SECRET = "y" * 43
 PUBLIC = "https://mzv-yt.duckdns.org"
@@ -148,7 +155,7 @@ def test_settings_show_whether_the_helper_answers():
             with TestClient(create_app(SECRET, 8080, demo=True, deploy=d), base_url=PUBLIC) as c:
                 c.cookies.set(COOKIE_NAME, SECRET)
                 pot = c.get("/api/engine").json()["server"]["pot"]
-            assert pot["reachable"] is reachable and pot["plugin"] is None  # the plugin is only in the server image
+            assert pot["reachable"] is reachable and pot["plugin"] == PLUGIN
             assert pot["version"] == ("1.2.2" if reachable else None)
     finally:
         helper.shutdown()
@@ -220,7 +227,7 @@ def test_update_installs_into_pylib_and_swaps_only_when_pip_works(tmp_path, monk
     assert pylib.staged_version(tmp_path / "pylib.old") == "2026.01.01"  # removed at the next start
     cmd = calls[-1]
     assert cmd[:3] == [sys.executable, "-m", "pip"] and "--pre" in cmd and updater.PACKAGE in cmd
-    assert updater.POT_PLUGIN not in cmd  # only updated where the image has it
+    assert (updater.POT_PLUGIN in cmd) == bool(PLUGIN)  # only updated where it's installed (the server image)
 
 
 def test_update_now_on_a_server_targets_pylib(monkeypatch):

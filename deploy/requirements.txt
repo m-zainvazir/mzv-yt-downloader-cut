@@ -1,0 +1,27 @@
+# What the server image installs (PLAN §18, C7). The desktop app uses ../requirements.txt instead.
+#
+# The web side is pinned to exactly what the desktop app runs and is tested with. (Unpinned, pip picked
+# opentelemetry-api 1.46.0 on 4 Dec 2026, which breaks every request in FastAPI 0.162.)
+fastapi==0.162.0
+starlette==1.10.0
+opentelemetry-api==1.45.2
+pydantic==2.14.3
+pydantic_core==2.50.4
+annotated-doc==0.0.5
+annotated-types==0.8.0
+typing_extensions==4.16.0
+typing-inspection==0.4.5
+anyio==4.16.0
+idna==3.20
+uvicorn==0.54.0
+h11==0.16.0
+click==8.5.0
+pysubs2==1.9.1
+mutagen==1.48.1
+packaging==26.3
+
+# Newest yt-dlp (and the versions of its own helpers it asks for) when the image is built; after that
+# "Update now" keeps it current in /data/pylib (C6).
+yt-dlp[default,curl-cffi]>=2026.11.23
+# The PO-token plugin. Keep this version the same as the bgutil image tag in compose.yaml.
+bgutil-ytdlp-pot-provider==2.0.2

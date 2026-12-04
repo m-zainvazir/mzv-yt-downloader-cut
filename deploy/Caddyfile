@@ -1,0 +1,9 @@
+# HTTPS in front of the app (PLAN §18). Caddy gets and renews the certificate for MZV_DOMAIN by itself.
+# With MZV_DOMAIN=localhost (the local test) it uses its own test certificate instead.
+{$MZV_DOMAIN} {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	reverse_proxy app:8080 {
+		flush_interval -1 # live updates (server-sent events) go out at once
+	}
+}

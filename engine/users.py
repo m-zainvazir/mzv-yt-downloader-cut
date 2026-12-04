@@ -286,6 +286,8 @@ def main(argv: list[str] | None = None) -> int:
     a = sub.add_parser("add", help="add an account (asks for its password)")
     a.add_argument("name")
     a.add_argument("--admin", action="store_true", help="can manage users and server settings")
+    a.add_argument("--password-stdin", action="store_true", help="read the password from the first line of input "
+                   "(for scripts; normally you're asked twice)")
     sub.add_parser("list", help="list accounts")
     pw = sub.add_parser("password", help="set a new password (logs the account out everywhere)")
     pw.add_argument("name")
@@ -309,7 +311,8 @@ def main(argv: list[str] | None = None) -> int:
             clean_name(args.name)
             if users.by_name(args.name):
                 raise UserError(f"There's already a user called {args.name.lower()}.")
-            u = users.add(args.name, _ask_password(), admin=args.admin)
+            password = check_new_password(sys.stdin.readline().rstrip("\r\n")) if args.password_stdin else _ask_password()
+            u = users.add(args.name, password, admin=args.admin)
             print(f"Added {u['name']}{' (admin)' if u['admin'] else ''}.")
             return 0
         u = users.by_name(args.name)

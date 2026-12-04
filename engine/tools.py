@@ -78,6 +78,27 @@ def find_node() -> Path | None:
     return None
 
 
+def find_js_runtime() -> tuple[str, Path] | None:
+    """The JavaScript runtime yt-dlp uses for YouTube's player code: Node (the desktop PC has it), else Deno
+    (the server image has it)."""
+    node = find_node()
+    if node:
+        return "node", node
+    deno = shutil.which("deno")
+    return ("deno", Path(deno)) if deno else None
+
+
+def js_runtime_label(found: tuple[str, Path] | None = None) -> str | None:
+    """e.g. "Node 24.11.0" or "Deno 2.9.8"."""
+    found = found or find_js_runtime()
+    if not found:
+        return None
+    name, path = found
+    line = _first_line([str(path), "--version"]) or ""
+    m = re.search(r"(\d+\.\d+\.\d+)", line)
+    return f"{name.capitalize()} {m.group(1) if m else '?'}"
+
+
 def _first_line(cmd: list[str]) -> str | None:
     try:
         out = subprocess.run(cmd, capture_output=True, text=True, timeout=15, creationflags=NO_WINDOW)

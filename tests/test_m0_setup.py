@@ -1,6 +1,8 @@
 """M0: tool discovery and the engine's security guard."""
 from __future__ import annotations
 
+import os
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -24,8 +26,10 @@ def test_ffmpeg_found_with_ffprobe():
     assert tools.ffmpeg_version(folder)
 
 
-def test_node_found():
-    assert tools.node_version(tools.find_node())
+def test_js_runtime_found():
+    assert tools.js_runtime_label()  # Node on the desktop PC, Deno in the server image
+    if os.name == "nt":
+        assert tools.node_version(tools.find_node()) and tools.js_runtime_label().startswith("Node ")
 
 
 def test_api_locked_without_key(client):
@@ -61,4 +65,4 @@ def test_locked_page_without_cookie(client):
 
 def test_engine_info(client):
     d = client.get("/api/engine", cookies={COOKIE_NAME: SECRET}).json()
-    assert d["yt_dlp"] and d["ffmpeg"] and d["node"]
+    assert d["yt_dlp"] and d["ffmpeg"] and d["js"]  # Node on the desktop, Deno in the server image

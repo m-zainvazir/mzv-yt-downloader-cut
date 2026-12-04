@@ -1,0 +1,8 @@
+# Local test of the server set-up on a PC (PLAN §18, C7): see scripts/docker_smoke.py.
+# https://localhost:8443 with Caddy's own test certificate, demo videos, no DuckDNS.
+services:
+  app:
+    environment:
+      MZV_PUBLIC_URL: https://localhost:8443
+      MZV_DEMO: ${MZV_DEMO-1}
+      MZV_DEMO_DELAY: "0.3"

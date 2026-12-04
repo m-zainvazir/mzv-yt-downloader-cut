@@ -458,6 +458,26 @@ A **profile** (`desktop` / `server`) sets defaults for three switches and turns 
   - **yt-dlp updates:** on a server they install with `pip --target` into `data/pylib` (built in `pylib.new`, swapped in only when pip succeeds, the old copy removed at the next start). At start-up `engine/pylib.py` puts it first on the path, before anything loads yt-dlp, but only while it's newer than the image's; an older saved copy is deleted. The PO-token plugin is updated alongside when the image has it. Restart = exit, and Docker starts it again. Checked with real pip: nightly yt-dlp and curl_cffi both loaded from `data/`.
   - Desktop unchanged. Tests: 153 passed (12 new in `tests/test_youtube_access.py`), 2 of 2 Chrome runs passed.
   - Noted on 4 Dec: YouTube was giving **this PC's own connection** the bot check (429, then "confirm you're not a bot") with plain desktop options too. That's on YouTube's side; it usually clears in a few hours.
+- **C7 done (5 Dec 2026).** The server package is in `deploy/`:
+  - **Image** (`Dockerfile`): Python 3.12-slim (Debian 13), FFmpeg 7.1, Deno 2.9.8, tini, Liberation fonts (for "Arial" in burned-in subtitles), and the PO-token plugin 2.0.2. It runs as an ordinary user, keeps everything in the `/data` volume, and has a health check (`/healthz`). About 1.1 GB. `.dockerignore` lets in only `engine/`, `web/` and the requirements.
+  - **`compose.yaml`:** the app, the bgutil helper 2.0.2 and Caddy 2.11 (HTTPS), plus a DuckDNS updater (curl, every 5 min). WARP and cloudflared are optional. Which parts run is `COMPOSE_PROFILES` in `.env`. Only the `MZV_*` settings reach the app (the DuckDNS and tunnel tokens don't). Logs are capped at 3 × 10 MB per service. `.env.example` is the template, and `deploy/.env` is git-ignored.
+  - **Guide** (`deploy/README.md`): the Oracle steps (including Oracle's own firewall rules), Docker, DuckDNS, `.env`, first start, making the admin account, day-to-day commands, backups, what to try when YouTube blocks the server, and the `.env` changes for the other hosting options.
+  - **Engine changes:** Deno is used when there's no Node (the desktop still uses Node). Settings → Server names the runtime ("Deno 2.9.8"). `python -m engine.users add … --password-stdin` is for scripts. uvicorn has no websockets on a server.
+  - **Found and fixed:** unpinned, pip installed `opentelemetry-api` 1.46.0, which breaks *every request* in FastAPI 0.162. The image now pins the web stack to the desktop's exact versions, and a test keeps the two lists in step (and the plugin's version in step with the helper image).
+  - **Tests:**
+    - Windows: 156 passed (3 new in `tests/test_deploy_files.py`), 2 of 2 Chrome runs passed.
+    - The same suite **on Linux inside the image**: all passed. Some tests had assumed Windows (`ffprobe.exe`, Node, no plugin); they now work in both places.
+    - **Docker stack test** (`scripts/docker_smoke.py`, 10 of 10 checks):
+      - the stack turns healthy; accounts can be added by command; HTTP redirects to HTTPS; the session cookie is Secure and HttpOnly;
+      - a download made in the container arrives in Chrome;
+      - Settings → Server shows "Answering · 2.0.2" and Deno;
+      - "Restart" exits the engine and Docker restarts it, with people still logged in; a recreated container keeps accounts and history;
+      - a member can't restart the engine;
+      - "Update now" saves yt-dlp 2026.12.03 nightly in `/data/pylib`, and a new container uses it.
+      - Real YouTube from inside the container worked ("Me at the zoo", 25 formats), with the bgutil HTTP provider registered.
+    - **Arm (arm64) build:** built here under emulation in 8 minutes. On Arm, FFmpeg 7.1, Deno, curl_cffi, FastAPI and the plugin all load; the engine turned healthy, logged in, and made a demo MP3 (FFmpeg) that downloaded through the API, with no errors in the log.
+  - Docker clean-up: only `mzv-*` things were created, all removed afterwards (images, containers, volumes, and the separate `mzv-builder` with its build cache). Docker Desktop is back to its 9 images and 4.19 GB; the other projects weren't touched.
+  - Left for C8: the first real build on the Oracle server, HTTPS with a real certificate, and YouTube from Oracle's address.
 
 ### Risks
 

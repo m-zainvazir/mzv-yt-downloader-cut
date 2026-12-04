@@ -273,9 +273,9 @@ class YouTubeBackend:
             "cachedir": str(CACHE_DIR / "yt-dlp"), "logger": YtLogger(),
             "socket_timeout": 20, "retries": 3, "extractor_retries": 2,
         }
-        node = tools.find_node()
-        if node:
-            opts["js_runtimes"] = {"node": {"path": str(node)}}
+        js = tools.find_js_runtime()
+        if js:
+            opts["js_runtimes"] = {js[0]: {"path": str(js[1])}}
         ff = tools.find_ffmpeg_dir(getattr(s, "ffmpeg_dir", None))
         if ff:
             opts["ffmpeg_location"] = str(ff)

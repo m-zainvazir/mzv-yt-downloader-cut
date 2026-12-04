@@ -127,7 +127,7 @@ def test_choose_falls_back():
 # ---------------------------------------------------------------- whole downloads (demo backend, real FFmpeg)
 
 def ffprobe(path: Path) -> dict:
-    exe = tools.find_ffmpeg_dir() / "ffprobe.exe"
+    exe = tools.find_ffmpeg_dir() / f"ffprobe{tools.EXE}"
     out = subprocess.run([str(exe), "-v", "error", "-show_streams", "-show_format", "-of", "json", str(path)],
                          capture_output=True, text=True, check=True)
     return json.loads(out.stdout)

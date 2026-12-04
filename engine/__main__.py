@@ -118,7 +118,10 @@ def main() -> None:
              os.getpid(), deploy.profile, deploy.auth, deploy.delivery)
     app = create_app(secret, port, deploy=deploy)
     # timeout_graceful_shutdown: never let a stuck connection keep a stopping engine alive.
+    # ws="none" on a server: the app has no websockets, and a newer `websockets` saved with a yt-dlp update
+    # (data/pylib) must not change how uvicorn starts.
     server = uvicorn.Server(uvicorn.Config(app, log_config=None, access_log=False, lifespan="on",
+                                           **({} if deploy.desktop else {"ws": "none"}),
                                            timeout_graceful_shutdown=5))
 
     def request_exit() -> None:

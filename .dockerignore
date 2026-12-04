@@ -1,0 +1,7 @@
+# Only engine/, web/ and deploy/requirements.txt go into the image (see deploy/Dockerfile).
+*
+!engine/
+!web/
+!deploy/requirements.txt
+**/__pycache__
+**/*.pyc
